@@ -31,7 +31,7 @@ Its controls and form layouts are included for editing in the Delphi IDE.
 Before opening the complete HEOS Remote application in the form designer, install its included custom controls and configure the MfPack source path.
 See the [API application build instructions](Examples/HEOSRemote2/README.md).  
 
-![](Pic/HEOSRemote_s.png) 
+![](Pic/HEOSRemote2.png) 
 
 
   
