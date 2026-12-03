@@ -12,16 +12,26 @@ The AVR API adds receiver power, Main Zone and Zone 2 activation, input selectio
 It also provides surround mode and Dynamic EQ commands.
 HEOS playback and AVR settings use separate protocols, with availability depending on the receiver, firmware and music service.
 
-**Remote samples**
+##Remote samples
+  
+**HEOSRemote**  
+  
+A simple HEOS remote demonstrates the CLI with standard Delphi VCL components.  
+  
+![](Pic/SimpleHEOSRemote_s.png) 
 
-A simple HEOS remote demonstrates the CLI with standard Delphi VCL components.
+  
 The complete HEOS Remote application adds playlist editing, RDJ Pro playlist import, file streaming and Windows audio streaming.
 Its controls and form layouts are included for editing in the Delphi IDE.
 
 **Note:**
 Before opening the complete HEOS Remote application in the form designer, install its included custom controls and configure the MfPack source path.
-See the [API application build instructions](Examples/HEOSRemoteApi/README.md).
+See the [API application build instructions](Examples/HEOSRemote2/README.md).  
 
+![](Pic/HEOSRemote_s.png) 
+
+
+  
 ## Dependencies for Delphi development
 
 - Delphi XE7 up to and including Delphi 13.1.
@@ -42,5 +52,5 @@ See the [API application build instructions](Examples/HEOSRemoteApi/README.md).
 - [HEOS command catalog](COMMANDS.md).
 - [AVR API documentation](AVR/README.md).
   
-Copyright: © FactoryX. All rights reserved.  
+Copyright: Â© FactoryX. All rights reserved.  
   
