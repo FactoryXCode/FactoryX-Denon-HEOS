@@ -84,6 +84,8 @@ type
     PositionMs: Int64;
     DurationMs: Int64;
     Sequence: Cardinal;
+    PlaybackError: string;
+    PlaybackErrorSequence: Cardinal;
   end;
 
   THEOSProgressMonitor = class(TThread)
@@ -152,7 +154,8 @@ uses
   {System}
   System.Diagnostics,
   {Application}
-  HEOS.UPnP;
+  HEOS.UPnP,
+  Heos.Cli;
 
 function MessageValue(const MessageText: string;
                       const Name: string): string;
@@ -312,6 +315,21 @@ begin
               if not Client.TrySend('heos://system/register_for_change_events?enable=on'#13#10, ErrorText) then Exit;
           end
         else
+          if (Command = 'event/player_playback_error') then
+            begin
+              MessageText := JsonText(Header, 'message');
+              if (Pid <> '') and (MessageValue(MessageText, 'pid') = Pid) then
+                begin
+                  FLock.Acquire();
+                  try
+                    FProgress.PlaybackError := HeosDecode(MessageValue(MessageText, 'error'));
+                    Inc(FProgress.PlaybackErrorSequence);
+                  finally
+                    FLock.Release();
+                  end;
+                end;
+            end
+          else
           if (Command = 'event/player_now_playing_progress') then
             begin
 

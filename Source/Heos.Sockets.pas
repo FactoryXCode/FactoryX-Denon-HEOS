@@ -1,6 +1,6 @@
 ﻿// FactoryX
 //
-// Copyright: FactoryX. All rights reserved.
+// Copyright: (c) FactoryX. All rights reserved.
 //
 // Project: HEOS Remote.
 // Project location: https://sourceforge.net/projects/MFPack
@@ -11,7 +11,7 @@
 // Language: ENU
 //
 // Revision Version: 4.1.0
-// Description: .
+// Description:  Native Windows sockets and bounded receiver connections.
 //
 // Company: FactoryX
 // Intiator(s): Tony (maXcomX), Carmen (carmenh).
@@ -193,7 +193,7 @@ begin
   Result := False;
   Parts := Value.Split(['.']);
   
-  if Length(Parts) <> 4 then
+  if (Length(Parts) <> 4) then
     Exit;
   
   for Part in Parts do
@@ -231,7 +231,7 @@ begin
   Fds.fd_count := 1;
   Fds.fd_array[0] := S;
 
-  if TimeoutMs < 0 then
+  if (TimeoutMs < 0) then
     TimeoutMs := 0;
 
   Timeout.tv_sec := TimeoutMs div 1000;
@@ -266,9 +266,12 @@ function OpenReceiverSocket(const Host: string;
                             out ErrorText: string): Boolean;
 var
   S: TSocket;
-  Addr, Peer: TSockAddrIn;
+  Addr: TSockAddrIn;
+  Peer: TSockAddrIn;
   Mode: u_long;
-  Code, Error, Len: Integer;
+  Code: Integer;
+  Error: Integer;
+  Len: Integer;
   HostAnsi: AnsiString;
   Writable, Failed: TFDSet;
   Timeout: TTimeVal;
@@ -328,9 +331,8 @@ begin
                     Addr,
                     SizeOf(Addr));
 
-    if Code = SOCKET_ERROR then
+    if (Code = SOCKET_ERROR) then
       begin
-
         Error := WSAGetLastError;
 
         if (Error <> WSAEWOULDBLOCK) then
@@ -431,7 +433,7 @@ begin
     Result := True;
 
   finally
-    if S <> INVALID_SOCKET then
+    if (S <> INVALID_SOCKET) then
       closesocket(S);
   end;
 end;

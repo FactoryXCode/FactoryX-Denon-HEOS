@@ -81,6 +81,7 @@ uses
   {Application}
   Avr.Capabilities,
   Heos.Cli,
+  Heos.Log,
   AVR.Transport,
   Heos.Playback,
   Heos.AudioServer,
@@ -106,6 +107,7 @@ const
   RECEIVERINIFILE = 'Receiver.ini';
   CAPABIILITIESINIFILE = 'Capabilities.ini';
   RADIOSTATIONSINIFILE = 'RadioStations.ini';
+  MAX_LOG_MEMO_LINES = 1000;
 
 
 type
@@ -278,7 +280,6 @@ type
     procedure tbVolumeDblClick(Sender: TObject);
     procedure ToneClick(Sender: TObject);
     procedure ToneChange(Sender: TObject);
-    procedure ToneDblClick(Sender: TObject);
     procedure Panel3MouseDown(Sender: TObject; Button: TMouseButton;
       Shift: TShiftState; X, Y: Integer);
     procedure imgLogoMouseDown(Sender: TObject; Button: TMouseButton;
@@ -287,6 +288,8 @@ type
     procedure btnMinimizeClick(Sender: TObject);
     procedure lblStreamInfoMouseDown(Sender: TObject; Button: TMouseButton;
       Shift: TShiftState; X, Y: Integer);
+    procedure tbTrebleDblClick(Sender: TObject);
+    procedure tbBassDblClick(Sender: TObject);
 
   private
     FReceiverSettingsFile: string;
@@ -335,6 +338,12 @@ type
                             Playing: Boolean);
 
   private
+    FSessionLog: THeosLog;
+    FLogErrorReported: Boolean;
+    FLogMemoPart: Cardinal;
+    FLogMemoSaveFailed: Boolean;
+    FLoggedPlaybackState: string;
+    FLoggedPlaybackError: Cardinal;
     FWorker: TDenonRequest;
     FUpdatingTone: Boolean;
     FToneKnown: Boolean;
@@ -491,6 +500,9 @@ type
     procedure StartRequest(const Commands: array of string;
                            const ExpectedPowerReply: string = '');
 
+    procedure SaveLogMemoIfFull();
+    procedure LogMessage(const Text: string);
+    procedure DrainAudioDiagnostics();
     procedure RequestFinished(Sender: TObject);
     procedure ParseStatus(const Line: string);
     procedure SetVolumeBusy(Busy: Boolean);
@@ -699,6 +711,8 @@ end;
 
 procedure THEOSForm.StartProgressMonitor();
 begin
+
+  FLoggedPlaybackError := 0;
 
   if Assigned(FProgressMonitor) then
     FProgressMonitor.Terminate;
@@ -965,6 +979,12 @@ begin
   if CurrentSource and Assigned(FProgressMonitor) then
     begin
       Progress := FProgressMonitor.Snapshot();
+      if (Progress.PlaybackErrorSequence <> FLoggedPlaybackError) then
+        begin
+          FLoggedPlaybackError := Progress.PlaybackErrorSequence;
+          LogMessage('HEOS playback error: ' + Progress.PlaybackError +
+                       ' | file: ' + FPlaybackFile);
+        end;
 
       if (Progress.Sequence <> FProgressSequence) then
         begin
@@ -989,8 +1009,98 @@ begin
 end;
 
 
+procedure THEOSForm.SaveLogMemoIfFull();
+var
+  FileName: string;
+
+begin
+
+  if not Assigned(memFLog) or FLogMemoSaveFailed or
+     (memFLog.Lines.Count < MAX_LOG_MEMO_LINES) then
+    Exit;
+
+  if not Assigned(FSessionLog) or (FSessionLog.ErrorText <> '') then
+    begin
+      FLogMemoSaveFailed := True;
+      memFLog.Lines.Add('! Memo log could not be saved; its contents have been retained.');
+      Exit;
+    end;
+
+  repeat
+    Inc(FLogMemoPart);
+    FileName := ChangeFileExt(FSessionLog.FileName, '') +
+                  Format('-memo-%.4d.log', [FLogMemoPart]);
+  until not FileExists(FileName) and not DirectoryExists(FileName);
+
+  try
+    memFLog.Lines.SaveToFile(FileName,
+                              TEncoding.UTF8);
+    FSessionLog.Write('Memo snapshot saved: ' + FileName);
+    memFLog.Lines.Clear();
+  except
+    on E: Exception do
+      begin
+        FLogMemoSaveFailed := True;
+        memFLog.Lines.Add('! Memo log could not be saved: ' + E.Message);
+        FSessionLog.Write('Memo snapshot failed: ' + E.Message);
+      end;
+  end;
+end;
+
+
+procedure THEOSForm.LogMessage(const Text: string);
+begin
+
+  if Assigned(FSessionLog) then
+    FSessionLog.Write(Text);
+
+  if Assigned(memFLog) then
+    begin
+      memFLog.Lines.Add(Text);
+      if Assigned(FSessionLog) and (FSessionLog.ErrorText <> '') and
+         not FLogErrorReported then
+        begin
+          FLogErrorReported := True;
+          memFLog.Lines.Add('! File logging: ' + FSessionLog.ErrorText);
+        end;
+      SaveLogMemoIfFull();
+    end;
+end;
+
+
+procedure THEOSForm.DrainAudioDiagnostics();
+var
+  Lines: TStringList;
+  Line: string;
+  Text: string;
+
+begin
+
+  if not Assigned(FAudioServer) then
+    Exit;
+
+  Text := FAudioServer.TakeDiagnostics();
+  if (Text = '') then
+    Exit;
+
+  Lines := TStringList.Create();
+  try
+    Lines.Text := Text;
+    for Line in Lines do
+      LogMessage('HTTP: ' + Line);
+  finally
+    Lines.Free();
+  end;
+end;
+
+
 procedure THEOSForm.FormCreate(Sender: TObject);
 begin
+
+  FSessionLog := THeosLog.Create(ExtractFilePath(ParamStr(0)) + 'Logs');
+  LogMessage('Application started: ' + ParamStr(0));
+  if (FSessionLog.ErrorText = '') then
+    LogMessage('Log file: ' + FSessionLog.FileName);
 
   FQueue := TStringList.Create;
   FStreamActions := TList<THEOSStreamAction>.Create;
@@ -1026,7 +1136,7 @@ begin
                              FPreferredDeviceId);
 
   if FCapabilities.FromCache then
-    memFLog.Lines.Add('Cached receiver capabilities restored.');
+    LogMessage('Cached receiver capabilities restored.');
 
   UpdateControlAvailability();
   Sleep(250);
@@ -1135,7 +1245,7 @@ begin
                          'click Read status to retry.';
 
       lblStreamInfo.Caption := FStatus.Caption;
-      memFLog.Lines.Add('! ' + FStatus.Caption + ' ' + ErrorText);
+      LogMessage('! ' + FStatus.Caption + ' ' + ErrorText);
 
       if FReceiverCheckDiscover then
         BeginDiscovery(True,
@@ -1155,7 +1265,7 @@ begin
     begin
       FStatus.Caption := 'HEOS confirmed at ' + Host + '. AVR controls are unavailable; radio is ready.';
       lblStreamInfo.Caption := FStatus.Caption;
-      memFLog.Lines.Add(FStatus.Caption);
+      LogMessage(FStatus.Caption);
       VolumeTimer.Enabled := False;
       Exit;
     end;
@@ -1219,9 +1329,9 @@ begin
   if FCapabilities.Poll() then
     begin
       if (FCapabilities.ErrorText <> '') then
-        memFLog.Lines.Add('! Capabilities: ' + FCapabilities.ErrorText)
+        LogMessage('! Capabilities: ' + FCapabilities.ErrorText)
       else
-        memFLog.Lines.Add(Format('Capabilities refreshed: %s, %d ms.',
+        LogMessage(Format('Capabilities refreshed: %s, %d ms.',
                                   [FCapabilities.Data.Model, FCapabilities.ElapsedMs]));
       UpdateToneDisplay();
       UpdateControlAvailability();
@@ -1529,6 +1639,8 @@ begin
       FWorker.Free;
     end;
 
+  LogMessage('Application closed.');
+  FreeAndNil(FSessionLog);
   inherited;
 end;
 
@@ -1539,6 +1651,7 @@ var
   FileURI: string;
   Duration: string;
   Playlist: TRDJPlaylist;
+  I: Integer;
 
 begin
 
@@ -1563,16 +1676,20 @@ begin
               if (Playlist.Count = 0) then
                 raise Exception.Create('Selected playlist is empty.');
 
+              for I := 0 to Playlist.Count - 1 do
+                LogMessage(Format('Expanded playlist item %d / %d: %s',
+                                    [I + 1, Playlist.Count, Playlist[I].Track.FullPath]));
+
               chkPlayListAutoNext.Checked := True;
               PlayPlaylist(Sender,
                              Playlist,
                              0);
-              memFLog.Lines.Add(Format('Opened M3U8 playlist: %s (%d entries).',
-                                       [FileName, Playlist.Count]));
+              LogMessage(Format('Opened M3U8 playlist: %s (%d entries).',
+                                       [ExpandFileName(FileName), Playlist.Count]));
             except
               on E: Exception do
                 begin
-                  memFLog.Lines.Add('! Playlists: ' + E.Message);
+                  LogMessage('! Playlists: ' + E.Message);
                   lblStreamInfo.Caption := E.Message;
                 end;
             end;
@@ -1619,7 +1736,15 @@ begin
   FProgressTick := GetTickCount64;
   FWaitingForCapture := False;
   FreeAndNil(FLoopback);
-  FreeAndNil(FAudioServer);
+  if Assigned(FAudioServer) then
+    begin
+      FAudioServer.Terminate();
+      if FAudioServer.Suspended then
+        FAudioServer.Start();
+      FAudioServer.WaitFor();
+      DrainAudioDiagnostics();
+      FreeAndNil(FAudioServer);
+    end;
 
   if Assigned(btnStreamWinAudio) then
     btnStreamWinAudio.Checked := False;
@@ -1744,13 +1869,22 @@ begin
   if (FLastHeosAction = haGetState) then
     begin
       if (FHeos.ErrorText = '') then
-        FPlaybackState := FHeos.PlayState;
+        begin
+          if (FLoggedPlaybackState <> FHeos.PlayState) then
+            begin
+              FLoggedPlaybackState := FHeos.PlayState;
+              LogMessage(Format('Receiver state: %s | track %d / %d | file: %s',
+                                 [FHeos.PlayState, FQueueIndex + 1,
+                                  FQueue.Count, FPlaybackFile]));
+            end;
+          FPlaybackState := FHeos.PlayState;
+        end;
 
       if (FHeos.ErrorText <> '') then
         begin
           // A failed status read does not stop playback or leave playlist mode.
           // Keep the queue armed so a later confirmed Stop can advance it.
-          memFLog.Lines.Add('! Playlist state: ' + FHeos.ErrorText);
+          LogMessage('! Playlist state: ' + FHeos.ErrorText);
         end
       else
         if (FHeos.PlayState = 'play') then
@@ -1766,7 +1900,7 @@ begin
 
   if (FHeos.ErrorText <> '') then
     begin
-      memFLog.Lines.Add('! HEOS: ' + FHeos.ErrorText);
+      LogMessage('! HEOS: ' + FHeos.ErrorText);
       lblStreamInfo.Caption := FHeos.ErrorText;
 
       if (FLastHeosAction = haStop) then
@@ -1812,7 +1946,7 @@ begin
           VolumeTimer.Enabled := True;
         end;
 
-      memFLog.Lines.Add('HEOS: ' + FHeos.Summary);
+      LogMessage('HEOS: ' + FHeos.Summary);
       lblStreamInfo.Caption := FHeos.Summary;
     end;
 
@@ -1864,13 +1998,14 @@ begin
   ContinuePendingRadio();
 
   UpdatePlaybackProgress();
+  DrainAudioDiagnostics();
 
   if Assigned(FLoopback) and FLoopback.Ready then
     begin
       if ((not FLoopback.Initialized) or FLoopback.Finished) and (FLoopback.ErrorText <> '') then
         begin
           CaptureError := FLoopback.ErrorText;
-          memFLog.Lines.Add('! Windows audio: ' + CaptureError);
+          LogMessage('! Windows audio: ' + CaptureError);
 
           if Assigned(FHeos) and not FHeos.Finished then
            begin
@@ -1909,7 +2044,7 @@ begin
           lblStreamInfo.Caption := FStreamDescription + ' | ' + ServerError;
 
           if (ServerError <> FLastServerError) then
-            memFLog.Lines.Add('! Audio HTTP: ' + ServerError);
+            LogMessage('! Audio HTTP: ' + ServerError);
         end;
 
       FLastServerError := ServerError;
@@ -1937,6 +2072,20 @@ begin
           SendHeos(haGetState);
         end;
     end;
+end;
+
+
+procedure THEOSForm.tbBassDblClick(Sender: TObject);
+begin
+
+  tbBass.Position := 0;
+end;
+
+
+procedure THEOSForm.tbTrebleDblClick(Sender: TObject);
+begin
+
+  tbTreble.Position := 0
 end;
 
 
@@ -1974,7 +2123,7 @@ begin
   btnFindHEOSDevice.Caption := 'Searching ...';
   FStatus.Caption := 'Searching local network interfaces for HEOS devices ...';
   lblStreamInfo.Caption := FStatus.Caption;
-  memFLog.Lines.Add(FStatus.Caption);
+  LogMessage(FStatus.Caption);
   FDiscovery := NewDiscovery();
   FDiscovery.OnTerminate := DiscoveryFinished;
   FDiscovery.Start;
@@ -2021,7 +2170,7 @@ begin
     FStatus.Caption := FStatus.Caption + '. AVR controls are unavailable; HEOS radio remains available.';
 
   lblStreamInfo.Caption := FStatus.Caption;
-  memFLog.Lines.Add(FStatus.Caption);
+  LogMessage(FStatus.Caption);
 
   SaveReceiverSettings();
   FAvrAvailabilityKnown := True;
@@ -2171,7 +2320,7 @@ begin
           Item.Enabled := False;
           pmPlaylists.Items.Add(Item);
           lblStreamInfo.Caption := E.Message;
-          memFLog.Lines.Add('! Playlists: ' + E.Message);
+          LogMessage('! Playlists: ' + E.Message);
         end;
     end;
 
@@ -2226,7 +2375,7 @@ begin
       on E: Exception do
         begin
           lblStreamInfo.Caption := E.Message;
-          memFLog.Lines.Add('! Playlists: ' + E.Message);
+          LogMessage('! Playlists: ' + E.Message);
         end;
     end;
 
@@ -2309,7 +2458,7 @@ begin
         FRadioForm.Enabled := True;
 
       lblStreamInfo.Caption := 'Cannot stop receiver before closing: ' + FHeos.ErrorText;
-      memFLog.Lines.Add('! ' + lblStreamInfo.Caption);
+      LogMessage('! ' + lblStreamInfo.Caption);
       Exit;
     end;
 
@@ -2398,6 +2547,7 @@ begin
       FQueueActive := False;
       StopLocalStream();
       lblStreamInfo.Caption := 'Playlist finished.';
+      LogMessage('Playlist finished after ' + IntToStr(FQueue.Count) + ' queued tracks.');
 
       UpdateStreamButtons();
       Exit;
@@ -2415,11 +2565,13 @@ begin
     begin
       FQueueActive := False;
       lblStreamInfo.Caption := 'Playlist stopped: missing file ' + FQueue[Index];
+      LogMessage(lblStreamInfo.Caption);
       UpdateStreamButtons();
       Exit;
     end;
 
   FQueueIndex := Index;
+  FLoggedPlaybackState := '';
   FQueueActive := True;
   FQueueSawPlaying := False;
   FQueueNextPending := False;
@@ -2434,8 +2586,8 @@ begin
     FQueueStarting := False;
   end;
 
-  memFLog.Lines.Add(Format('Playlist track %d / %d: %s',
-                           [Index + 1, FQueue.Count, ExtractFileName(FQueue[Index])]));
+  LogMessage(Format('Playlist track %d / %d: %s',
+                           [Index + 1, FQueue.Count, FQueue[Index]]));
 end;
 
 
@@ -2497,7 +2649,7 @@ begin
   if not ValidAddress then
     begin
       FStatus.Caption := 'Enter the current receiver IPv4 address or click Find HEOS.';
-      memFLog.Lines.Add(FStatus.Caption);
+      LogMessage(FStatus.Caption);
       Exit;
     end;
 
@@ -2515,10 +2667,10 @@ begin
   cbxHEOSDevices.Enabled := False;
 
   FStatus.Caption := 'Contacting ' + Trim(edHost.Text) + ':23 ...';
-  memFLog.Lines.Add(FormatDateTime('hh:nn:ss', Now) + '  ' + FStatus.Caption);
+  LogMessage(FormatDateTime('hh:nn:ss', Now) + '  ' + FStatus.Caption);
 
   for Command in Commands do
-    memFLog.Lines.Add('> ' + Command);
+    LogMessage('> ' + Command);
 
   FWorker.Start();
 end;
@@ -2572,7 +2724,7 @@ begin
     lblBalance.Caption := 'Balance: Centre'
   else
     begin
-      if FDesiredBalance < 0 then
+      if (FDesiredBalance < 0) then
         Direction := 'Left'
       else
         Direction := 'Right';
@@ -2741,16 +2893,6 @@ begin
 end;
 
 
-procedure THEOSForm.ToneDblClick(Sender: TObject);
-begin
-
-  if (Sender = tbBass) then
-    tbBass.Position := 0
-  else if (Sender = tbTreble) then
-    tbTreble.Position := 0;
-end;
-
-
 procedure THEOSForm.StartToneRequest();
 var
   Commands: TList<string>;
@@ -2824,7 +2966,7 @@ begin
     FStatus.Caption := 'Updating receiver tone settings ...';
 
     for Command in Commands do
-      memFLog.Lines.Add('> ' + Command);
+      LogMessage('> ' + Command);
 
     SetVolumeBusy(True);
     VolumeTimer.Enabled := ReceiverActionsPending();
@@ -2880,8 +3022,8 @@ begin
                                       True);
 
       FStatus.Caption := 'Reading front channel levels ...';
-      memFLog.Lines.Add('> SI?');
-      memFLog.Lines.Add('> CV?');
+      LogMessage('> SI?');
+      LogMessage('> CV?');
     end
   else
     begin
@@ -2908,9 +3050,9 @@ begin
 
       FBalancePending := False;
       FStatus.Caption := 'Setting receiver balance ...';
-      memFLog.Lines.Add('> ' + LeftCommand);
-      memFLog.Lines.Add('> ' + RightCommand);
-      memFLog.Lines.Add('> CV?');
+      LogMessage('> ' + LeftCommand);
+      LogMessage('> ' + RightCommand);
+      LogMessage('> CV?');
     end;
 
   FWorker.OnTerminate := RequestFinished;
@@ -3090,7 +3232,7 @@ begin
   FStatus.Caption := 'Updating receiver zones ...';
 
   for Command in Commands do
-    memFLog.Lines.Add('> ' + Command);
+    LogMessage('> ' + Command);
 
   UpdateZoneButtons();
   VolumeTimer.Enabled := ReceiverActionsPending();
@@ -3176,7 +3318,7 @@ begin
                                        True);
 
       FStatus.Caption := 'Setting volume to ' + VolumeCaption(FDesiredVolume) + ' ...';
-      memFLog.Lines.Add('> ' + Command);
+      LogMessage('> ' + Command);
     end
   else
     begin
@@ -3194,8 +3336,8 @@ begin
 
           FZoneReadPending := False;
           FStatus.Caption := 'Reading receiver volume and zone states ...';
-          memFLog.Lines.Add('> ZM?');
-          memFLog.Lines.Add('> Z2?');
+          LogMessage('> ZM?');
+          LogMessage('> Z2?');
         end
       else
         begin
@@ -3206,7 +3348,7 @@ begin
 
           FStatus.Caption := 'Reading receiver volume ...';
         end;
-      memFLog.Lines.Add('> MV?');
+      LogMessage('> MV?');
     end;
 
   FVolumePending := False;
@@ -3291,7 +3433,7 @@ begin
 
   for Line in FWorker.Lines do
     begin
-      memFLog.Lines.Add('< ' + Line);
+      LogMessage('< ' + Line);
       ParseStatus(Line);
 
       if (Line = FExpectedPowerReply) then
@@ -3317,7 +3459,7 @@ begin
           FToneKnown := False;
 
           if (FWorker.ErrorText <> '') then
-            memFLog.Lines.Add('! Tone: ' + FWorker.ErrorText);
+            LogMessage('! Tone: ' + FWorker.ErrorText);
 
           // Missing write replies leave delivery uncertain. Reconcile using
           // reads only, with a bounded delay while the receiver becomes ready.
@@ -3363,13 +3505,13 @@ begin
       if (FWorker.ErrorText <> '') then
         begin
           FStatus.Caption := FWorker.ErrorText;
-          memFLog.Lines.Add('! Zones: ' + FWorker.ErrorText);
+          LogMessage('! Zones: ' + FWorker.ErrorText);
         end
       else
         if not PowerConfirmed then
           begin
             FStatus.Caption := 'Receiver did not confirm the requested zone change.';
-            memFLog.Lines.Add('! Zone change not confirmed: ' + FExpectedPowerReply);
+            LogMessage('! Zone change not confirmed: ' + FExpectedPowerReply);
           end
         else
           FStatus.Caption := 'Receiver zone states updated.';
@@ -3436,7 +3578,7 @@ begin
           else
             FStatus.Caption := 'Receiver did not return valid front channel levels.';
 
-          memFLog.Lines.Add('! Balance: ' + FStatus.Caption);
+          LogMessage('! Balance: ' + FStatus.Caption);
         end;
 
       SetVolumeBusy(False);
@@ -3452,7 +3594,7 @@ begin
       if (FWorker.ErrorText <> '') then
         begin
           FStatus.Caption := FWorker.ErrorText;
-          memFLog.Lines.Add('! ' + FWorker.ErrorText);
+          LogMessage('! ' + FWorker.ErrorText);
         end
       else
         FStatus.Caption := 'Receiver volume: ' + FVolumeText;
@@ -3464,13 +3606,13 @@ begin
   if (FWorker.ErrorText <> '') then
     begin
       FStatus.Caption := FWorker.ErrorText;
-      memFLog.Lines.Add('! ' + FWorker.ErrorText);
+      LogMessage('! ' + FWorker.ErrorText);
     end
   else
     if not PowerConfirmed then
       begin
         FStatus.Caption := 'Receiver replied, but the requested power change was not confirmed. Click Read status to check.';
-        memFLog.Lines.Add('! Power change not confirmed: ' + FExpectedPowerReply);
+        LogMessage('! Power change not confirmed: ' + FExpectedPowerReply);
       end
     else
       FStatus.Caption := 'Reply received at ' + FormatDateTime('hh:nn:ss',
@@ -3751,7 +3893,7 @@ begin
 
   if not ValidAddress then
     begin
-      begin FStatus.Caption := 'Enter a valid receiver IPv4 address first.'; memFLog.Lines.Add(FStatus.Caption); end;
+      begin FStatus.Caption := 'Enter a valid receiver IPv4 address first.'; LogMessage(FStatus.Caption); end;
       Exit;
     end;
 
@@ -3765,7 +3907,7 @@ begin
                    SW_SHOWNORMAL) <= 32) then
     begin
       FStatus.Caption := 'Windows could not open the browser. Open ' + URL + ' manually.';
-      memFLog.Lines.Add(FStatus.Caption);
+      LogMessage(FStatus.Caption);
     end;
 end;
 
@@ -4131,7 +4273,7 @@ var
     FStreamActions.Clear;
     StopLocalStream();
     lblStreamInfo.Caption := Text;
-    memFLog.Lines.Add('! Streaming: ' + Text);
+    LogMessage('! Streaming: ' + Text);
     UpdateStreamButtons();
   end;
 
@@ -4214,7 +4356,7 @@ begin
     if not FAudioServer.Initialized then
       begin FailStream(FAudioServer.LastError()); Exit; end;
     FAudioServer.Start;
-    memFLog.Lines.Add('Stream URL: ' + FAudioServer.Url);
+    LogMessage('Stream URL: ' + FAudioServer.Url);
 
     if (Action = 1) then
       begin
@@ -4329,10 +4471,16 @@ end;
 procedure THEOSForm.RadioPlayback(Sender: TObject;
                                   const StationName: string;
                                   Playing: Boolean);
+var
+  RefreshSettings: Boolean;
+
 begin
 
   if FClosePending then
     Exit;
+
+  RefreshSettings := Playing and FRadioForm.PlaybackConfirmed and
+                      (not FRadioPlaying or (FPlaybackState <> 'play'));
 
   FRadioPlaying := Playing;
   if Playing then
@@ -4346,14 +4494,29 @@ begin
 
       FStreamReceiver := FRadioForm.Host;
       lblStreamInfo.Caption := FRadioForm.PlaybackStatus + ': ' + StationName;
-      memFLog.Lines.Add(lblStreamInfo.Caption);
+      LogMessage(lblStreamInfo.Caption);
     end
   else
     begin
       FPlaybackState := 'stop';
       lblStreamInfo.Caption := FRadioForm.PlaybackStatus;
-      memFLog.Lines.Add(lblStreamInfo.Caption);
+      LogMessage(lblStreamInfo.Caption);
     end;
+  if RefreshSettings then
+    begin
+      // HEOS can wake Main Zone without an AVR reply on the startup connection.
+      // Read the new zone and DSP state once; never infer power from HEOS play.
+      FStartupZoneReadAttempts := 0;
+      FZoneReadPending := True;
+      FToneKnown := False;
+      FToneReadAttempts := 0;
+      FToneReadReadyAt := GetTickCount64() + 1000;
+      FToneReadPending := True;
+      UpdateToneDisplay();
+      VolumeTimer.Enabled := True;
+      LogMessage('Radio started; refreshing receiver zone and tone settings.');
+    end;
+
   UpdateProgressDisplay();
   UpdateStreamButtons();
 end;
@@ -4389,7 +4552,7 @@ begin
                             Settings,
                             ErrorText) then
         begin
-          memFLog.Lines.Add('! Receiver settings: ' + ErrorText);
+          LogMessage('! Receiver settings: ' + ErrorText);
           Exit;
         end;
 
@@ -4423,11 +4586,11 @@ begin
     end;
 
     if (edHost.Text <> '') then
-      memFLog.Lines.Add('Last confirmed receiver IP restored: ' + edHost.Text);
+      LogMessage('Last confirmed receiver IP restored: ' + edHost.Text);
 
   except
     on E: Exception do
-      memFLog.Lines.Add('! Receiver settings: ' + E.Message);
+      LogMessage('! Receiver settings: ' + E.Message);
   end;
 end;
 
@@ -4446,7 +4609,7 @@ begin
   try
     if not ForceDirectories(ExtractFilePath(FReceiverSettingsFile)) then
       begin
-        memFLog.Lines.Add('! Cannot create the receiver settings directory.');
+        LogMessage('! Cannot create the receiver settings directory.');
         Exit;
       end;
 
@@ -4454,7 +4617,7 @@ begin
 
     try
       if not TryLoadHeosIni(FReceiverSettingsFile, Settings, ErrorText) then
-        begin memFLog.Lines.Add('! Receiver settings: ' + ErrorText); Exit; end;
+        begin LogMessage('! Receiver settings: ' + ErrorText); Exit; end;
 
       // Audio preferences can be saved before a receiver is connected.
       if FReceiverVerified then
@@ -4468,13 +4631,13 @@ begin
           Settings.WriteInteger('AAC', 'Channels', AudioSettings.Channels);
         end;
       if not TrySaveHeosIni(FReceiverSettingsFile, Settings, ErrorText) then
-        memFLog.Lines.Add('! Receiver settings: ' + ErrorText);
+        LogMessage('! Receiver settings: ' + ErrorText);
     finally
       Settings.Free;
     end;
   except
     on E: Exception do
-      memFLog.Lines.Add('! Receiver settings: ' + E.Message);
+      LogMessage('! Receiver settings: ' + E.Message);
   end;
 end;
 
@@ -4512,7 +4675,7 @@ begin
       if not FDevices[I].AvrAvailable then
         Description := Description + ' (HEOS available; AVR control unavailable)';
       cbxHEOSDevices.Items.Add(Description);
-      memFLog.Lines.Add('Found HEOS device: ' + Description + ' (' + FDevices[I].Model + ')');
+      LogMessage('Found HEOS device: ' + Description + ' (' + FDevices[I].Model + ')');
       if (FPreferredDeviceId <> '') then
         begin
           if SameText(FDevices[I].DeviceId, FPreferredDeviceId) then
@@ -4544,7 +4707,7 @@ begin
       FStatus.Caption := 'Select your HEOS receiver from the device list. The saved device was not uniquely identified.';
 
   lblStreamInfo.Caption := FStatus.Caption;
-  memFLog.Lines.Add(FStatus.Caption);
+  LogMessage(FStatus.Caption);
   FDiscoveryReconnect := False;
 end;
 

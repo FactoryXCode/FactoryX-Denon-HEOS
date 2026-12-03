@@ -25,13 +25,15 @@ object HEOSForm: THEOSForm
   TextHeight = 17
   object pnlSettings: TPanel
     Left = 0
-    Top = 33
+    Top = 41
     Width = 810
-    Height = 588
+    Height = 580
     Align = alClient
     Color = 5850948
     ParentBackground = False
     TabOrder = 0
+    ExplicitTop = 33
+    ExplicitHeight = 588
     object AddressLabel: TLabel
       Left = 42
       Top = 24
@@ -49,7 +51,7 @@ object HEOSForm: THEOSForm
     end
     object FStatus: TLabel
       Left = 1
-      Top = 385
+      Top = 377
       Width = 808
       Height = 36
       Align = alBottom
@@ -307,7 +309,7 @@ object HEOSForm: THEOSForm
     end
     object memFLog: TMemo
       Left = 1
-      Top = 421
+      Top = 413
       Width = 808
       Height = 166
       Align = alBottom
@@ -325,6 +327,7 @@ object HEOSForm: THEOSForm
       ReadOnly = True
       ScrollBars = ssVertical
       TabOrder = 6
+      ExplicitTop = 421
     end
     object btnSelectInput: TDnButton
       Tag = 7
@@ -586,15 +589,17 @@ object HEOSForm: THEOSForm
   end
   object pnlPlay: TPanel
     Left = 0
-    Top = 33
+    Top = 41
     Width = 810
-    Height = 588
+    Height = 580
     Align = alClient
     Color = 4865081
     DoubleBuffered = True
     ParentBackground = False
     ParentDoubleBuffered = False
     TabOrder = 1
+    ExplicitTop = 33
+    ExplicitHeight = 588
     object Bevel3: TBevel
       Left = 429
       Top = 31
@@ -823,15 +828,15 @@ object HEOSForm: THEOSForm
     end
     object lblToneStatus: TLabel
       Left = 150
-      Top = 513
+      Top = 505
       Width = 266
-      Height = 22
+      Height = 30
       Alignment = taCenter
       AutoSize = False
       Caption = 'Receiver tone settings ...'
       Font.Charset = DEFAULT_CHARSET
-      Font.Color = clWhite
-      Font.Height = -13
+      Font.Color = clAqua
+      Font.Height = -11
       Font.Name = 'Segoe UI'
       Font.Style = []
       ParentFont = False
@@ -986,7 +991,7 @@ object HEOSForm: THEOSForm
     end
     object lblStreamInfo: TLabel
       Left = 1
-      Top = 547
+      Top = 539
       Width = 808
       Height = 40
       Align = alBottom
@@ -1009,6 +1014,7 @@ object HEOSForm: THEOSForm
       WordWrap = True
       OnMouseDown = lblStreamInfoMouseDown
       ExplicitLeft = 0
+      ExplicitTop = 547
     end
     object tbBalance: TDnTrackBar
       Left = 150
@@ -1081,7 +1087,7 @@ object HEOSForm: THEOSForm
       TickPlacementH = tphBoth
       TickPlacementV = tpvBoth
       OnChange = ToneChange
-      OnDblClick = ToneDblClick
+      OnDblClick = tbBassDblClick
     end
     object tbTreble: TDnTrackBar
       Left = 303
@@ -1118,7 +1124,7 @@ object HEOSForm: THEOSForm
       TickPlacementH = tphBoth
       TickPlacementV = tpvBoth
       OnChange = ToneChange
-      OnDblClick = ToneDblClick
+      OnDblClick = tbTrebleDblClick
     end
     object chkTone: TDnButton
       Left = 439
@@ -2360,7 +2366,7 @@ object HEOSForm: THEOSForm
     Left = 0
     Top = 0
     Width = 810
-    Height = 33
+    Height = 41
     Align = alTop
     BevelOuter = bvNone
     Color = 4865081
@@ -2373,7 +2379,7 @@ object HEOSForm: THEOSForm
       Left = 0
       Top = 0
       Width = 105
-      Height = 33
+      Height = 41
       Margins.Left = 2
       Margins.Top = 2
       Margins.Right = 2
@@ -2421,9 +2427,9 @@ object HEOSForm: THEOSForm
       ExplicitHeight = 51
     end
     object lblFrmCaption: TLabel
-      Left = 1
+      Left = 3
       Top = 0
-      Width = 104
+      Width = 100
       Height = 15
       ParentCustomHint = False
       Alignment = taCenter
@@ -2434,15 +2440,16 @@ object HEOSForm: THEOSForm
       Font.Color = clAqua
       Font.Height = -11
       Font.Name = 'Segoe UI'
-      Font.Style = [fsBold]
+      Font.Style = []
       ParentColor = False
       ParentFont = False
       ParentShowHint = False
       ShowHint = True
+      Transparent = True
     end
     object btnSettings: TDnButton
-      Left = 347
-      Top = 3
+      Left = 335
+      Top = 10
       Width = 111
       Height = 33
       Hint = 'Settings'
@@ -2476,7 +2483,7 @@ object HEOSForm: THEOSForm
     end
     object btnPlayer: TDnButton
       Left = 113
-      Top = 3
+      Top = 10
       Width = 111
       Height = 33
       Alignment = taCenter
@@ -2508,8 +2515,8 @@ object HEOSForm: THEOSForm
       OnClick = PlayerClick
     end
     object DnButton2: TDnButton
-      Left = 230
-      Top = 3
+      Left = 224
+      Top = 10
       Width = 111
       Height = 33
       Hint = 'Playlist editor'
@@ -2545,7 +2552,7 @@ object HEOSForm: THEOSForm
       Left = 766
       Top = 0
       Width = 44
-      Height = 33
+      Height = 41
       Align = alRight
       Alignment = taCenter
       Caption = ''
@@ -2587,12 +2594,13 @@ object HEOSForm: THEOSForm
       Style = bsModern
       Transparent = True
       OnClick = btnCloseClick
+      ExplicitHeight = 33
     end
     object btnMinimize: TDnButton
       Left = 722
       Top = 0
       Width = 44
-      Height = 33
+      Height = 41
       Align = alRight
       Alignment = taCenter
       Caption = ''
@@ -2634,6 +2642,7 @@ object HEOSForm: THEOSForm
       Style = bsModern
       Transparent = True
       OnClick = btnMinimizeClick
+      ExplicitHeight = 33
     end
   end
   object VolumeTimer: TTimer

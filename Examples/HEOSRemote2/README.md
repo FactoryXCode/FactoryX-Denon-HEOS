@@ -226,4 +226,13 @@ https://sourceforge.net/projects/MFPack
 First release date: 05-02-2016  
 Final release date: 03/12/2026  
   
-Copyright © FactoryX. All rights reserved.
+Copyright ï¿½ FactoryX. All rights reserved.
+## Application logs
+
+The Settings page displays the application log. Each run also writes a separate UTF-8 session file in `Logs` beside `HEOSRemote.exe`, named `HEOSRemote-yyyymmdd-hhnnss-zzz-pid.log`. The exact path appears in the application log at startup.
+
+Session logs include the expanded M3U8 queue with full file paths, track starts, receiver playback-state changes, HEOS playback errors, HTTP requests/status/ranges and completed file transfers. The same application messages are sent to the Delphi debug output. A URL acknowledgement records command acceptance; HTTP completion records delivery of file bytes. Neither alone confirms audible playback.
+
+If the executable folder does not allow log creation, playback continues and the Settings memo reports the file-logging error.
+
+The on-screen memo is limited to 1,000 lines (`MAX_LOG_MEMO_LINES`). At the limit, its complete contents are saved with `Lines.SaveToFile` as a UTF-8 snapshot beside the session log, using numbered `-memo-0001.log`, `-memo-0002.log` suffixes. The memo is then cleared and logging continues. The continuous timestamped session log is retained. If saving fails, the memo is retained and an error is displayed.

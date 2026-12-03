@@ -87,6 +87,8 @@ type
     FQueuedBytes: Integer;
     FRequests: Integer;
     FLastError: string;
+    FDiagnostics: TStringList;
+    procedure LogDiagnostic(const Text: string);
     function CheckSocket(Code: Integer; const Operation: string): Boolean;
 
     procedure Serve(Client: TSocket);
@@ -111,6 +113,7 @@ type
     function Url(): string;
     function Requests(): Integer;
     function LastError(): string;
+    function TakeDiagnostics(): string;
     property Initialized: Boolean read FInitialized;
   end;
 
@@ -183,6 +186,7 @@ begin
   FListener := INVALID_SOCKET;
   FLock := TCriticalSection.Create;
   FData := TQueue<TBytes>.Create;
+  FDiagnostics := TStringList.Create();
   FAddress := LocalAddress;
   FPort := Port;
   FFileName := FileName;
@@ -262,6 +266,7 @@ begin
   if (FListener <> INVALID_SOCKET) then
     closesocket(FListener);
 
+  FDiagnostics.Free();
   FData.Free;
   FLock.Free;
 
@@ -286,6 +291,34 @@ begin
 end;
 
 
+procedure THEOSAudioServer.LogDiagnostic(const Text: string);
+begin
+
+  FLock.Acquire();
+  try
+    if (FDiagnostics.Count >= 512) then
+      FDiagnostics.Delete(0);
+    FDiagnostics.Add(FormatDateTime('hh:nn:ss.zzz', Now) + ' ' + Text +
+                       ' | file: ' + FFileName);
+  finally
+    FLock.Release();
+  end;
+end;
+
+
+function THEOSAudioServer.TakeDiagnostics(): string;
+begin
+
+  FLock.Acquire();
+  try
+    Result := FDiagnostics.Text;
+    FDiagnostics.Clear();
+  finally
+    FLock.Release();
+  end;
+end;
+
+
 procedure THEOSAudioServer.SetError(const Text: string);
 begin
 
@@ -295,6 +328,8 @@ begin
   finally
     FLock.Release;
   end;
+  if (Text <> '') then
+    LogDiagnostic('Error: ' + Text);
 end;
 
 
@@ -621,6 +656,7 @@ var
 
   begin
 
+    LogDiagnostic(Status + ' | ' + Trim(StringReplace(Extra, #13#10, '; ', [rfReplaceAll])));
     Response := AnsiString('HTTP/1.1 ' + Status + #13#10 + 'Connection: close' + #13#10 + Extra + #13#10);
     Result := SendClient(Client,
                          PAnsiChar(Response),
@@ -653,6 +689,7 @@ begin
                1,
                P - 1);
 
+  LogDiagnostic(Method + ' ' + Path);
   IsHead := Method = 'HEAD';
 
   if (Method <> 'GET') and not IsHead then
@@ -843,6 +880,9 @@ begin
       Dec(Remaining,
           N);
     end;
+
+    if (Remaining = 0) then
+      LogDiagnostic(Format('Transfer completed: %d bytes', [EndByte - StartByte + 1]));
 
   finally
     FileStream.Free;
