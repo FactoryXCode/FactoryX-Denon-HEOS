@@ -20,7 +20,10 @@ A simple HEOS remote demonstrates the CLI with standard Delphi VCL components.
   
 ![](Pic/SimpleHEOSRemote_s.png) 
 
+
   
+**HEOSRemote2**  
+    
 The complete HEOS Remote application adds playlist editing, RDJ Pro playlist import, file streaming and Windows audio streaming.
 Its controls and form layouts are included for editing in the Delphi IDE.
 
