@@ -1,4 +1,4 @@
-# HEOS Remote AVR sample 1.1.2
+# HEOSRemote2
   
 Requires Windows 10 or later.  
   
