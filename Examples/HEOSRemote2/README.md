@@ -9,10 +9,8 @@ Minimum supported MfPack version: 4.1.0
   
 This is the maintained full Delphi VCL HEOS Remote application.  
 It includes the working radio window, AVR controls, 
-custom controls, playlist editor, RDJ integration, local-file streaming and
-Windows sound capture.  
-Forms remain PAS/DFM pairs editable in the Delphi IDE.
-
+custom controls, playlist editor, RDJ integration, local-file streaming and Windows sound capture.  
+  
 Reusable playback and radio workers live alongside the HEOS CLI units in `Source`.  
 Receiver adapters are `AVR.Transport` and `AVR.Discovery`
 in `AVR/Source`; all networking uses the shared `Heos.Sockets` unit.  
@@ -64,12 +62,10 @@ Reopening it restores the same browser.
 Console source changes and Stop are queued behind an outstanding Radio play/stop command to preserve their order.
   
 Selecting a station displays its receiver-supplied artwork/logo beside the list.  
-The picture is centred and scaled proportionally.  
 Downloads and decoding run in a background worker, with a short debounce for fast selection changes.  
 An old download cannot replace the logo for a newer selection.  
 Missing/unavailable logos show a text placeholder without affecting playback. PNG, JPEG, GIF and BMP
 are supported; the URL need not have a filename extension.  
-The artwork controls and layout are editable in `HEOSRadioForm.dfm`.
 
 ## Receiver address and startup (version 1.1.2)
 
@@ -121,8 +117,7 @@ use Play station to ask the receiver to play the saved stream.
   
 After a station command is accepted, Radio checks `player/get_play_state` in the background.  
 The console shows loading until HEOS reports `state=play`.  
-After 15 seconds without confirmation, it shows Still waiting and keeps
-checking; radio mode and Stop remain available.  
+After 15 seconds without confirmation, it shows Still waiting and keeps checking; radio mode and Stop remain available.  
 Controls remain available during the checks; Stop cancels monitoring, and 
 late replies cannot restore the old playback display.  
 Receiver-reported play does not itself verify audible speaker output.  
@@ -131,8 +126,8 @@ Playback monitoring continues after confirmation and reflects a receiver-reporte
 Unknown status never proves that audio has stopped; late playback is
 confirmed without requiring the station to be started again.
   
-Radio uses a separate THeosClient for playback status. An unknown reply or
-query error reconnects that read-only client before its next poll.  
+Radio uses a separate THeosClient for playback status.  
+An unknown reply or query error reconnects that read-only client before its next poll.  
 Playback commands and browsing retain their own connection; status refresh never replays Play/Stop.  
 The regression receiver holds unknown status on the connection which sent Play, while a fresh status connection reports play.  
   
@@ -188,8 +183,7 @@ Closing an idle remote that has not controlled playback sends no Stop.
  
 A custom station can use the website address, for example `https://factoryxradio.asuscomm.com/`.  
 When that URL returns HTML, Remote checks `/radio/live.aac` on the same host and plays it only after a successful AAC response.  
-The saved address stays unchanged. Missing/non-AAC endpoints are
-reported without interrupting current playback.  
+The saved address stays unchanged. Missing/non-AAC endpoints are reported without interrupting current playback.  
 Browser/PWA MP4 behavior is unchanged; this lookup happens in HEOS Remote only.  
   
 To set custom station artwork without the popup, select the station in My stations and click **Logo**.  
@@ -226,4 +220,4 @@ https://sourceforge.net/projects/MFPack
 First release date: 05-02-2016  
 Final release date: 03/12/2026  
   
-Copyright © FactoryX. All rights reserved.
+Copyright Â© FactoryX. All rights reserved.
