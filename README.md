@@ -8,10 +8,12 @@ The APIs use native Windows sockets; no Indy or third-party JSON libraries are n
 
 **AVR control**
 
-The AVR API adds receiver power, Main Zone and Zone 2 activation, input selection, volume, mute, balance and tone controls.
-It also provides surround mode and Dynamic EQ commands.
-HEOS playback and AVR settings use separate protocols, with availability depending on the receiver, firmware and music service.
+The AVR API adds receiver power, Main Zone and Zone 2 activation, input selection, volume, mute, balance and tone controls.  
+It also provides surround mode and Dynamic EQ commands.  
+HEOS playback and AVR settings use separate protocols, with availability depending on the receiver, firmware and music service.  
+Tip: Denon/Marantz devices can reply on it's capabillities on demand, implement such to write software for different Denon/Marantz devices when needed.  
 
+  
 ##Remote samples
   
 **HEOSRemote**  
@@ -31,7 +33,7 @@ Its controls and form layouts are included for editing in the Delphi IDE.
 Before opening the complete HEOS Remote application in the form designer, install its included custom controls and configure the MfPack source path.
 See the [API application build instructions](Examples/HEOSRemote2/README.md).  
 
-![](Pic/HEOSRemote_s.png) 
+![](Pic/HEOSRemote2_s.png) 
 
 
   
