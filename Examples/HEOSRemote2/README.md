@@ -214,8 +214,7 @@ INI writes use checked OS I/O and replace the previous file only after a complet
   
 Project: MFPack - FactoryX-HEOS-CLI - Samples   
   
-Project location: https://github.com/FactoryXCode/MfPack  
-https://sourceforge.net/projects/MFPack  
+Project location: https://github.com/FactoryXCode/FactoryX-Denon-HEOS  
   
 First release date: 05-02-2016  
 Final release date: 03/12/2026  
