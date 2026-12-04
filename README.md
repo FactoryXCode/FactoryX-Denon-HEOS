@@ -1,8 +1,8 @@
-# FactoryX HEOS CLI for Delphi
+# HEOS CLI for Delphi
 
 **HEOS CLI**
 
-FactoryX HEOS CLI provides Delphi APIs for controlling HEOS-enabled audio devices from Denon and Marantz.
+HEOS CLI for Delphi provides APIs for controlling HEOS-enabled audio devices from Denon and Marantz.
 It supports player control, volume and mute, music browsing, queues, playlists, grouping and receiver events.
 The APIs use native Windows sockets; no Indy or third-party JSON libraries are needed.
 
