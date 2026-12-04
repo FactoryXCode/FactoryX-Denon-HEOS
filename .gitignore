@@ -29,4 +29,5 @@ Desktop.ini
 .vscode/
 
 # Generated VCL sample project resource
-/Examples/MfHeosRemote/MfHeosRemote.res
+/Examples/HeosRemote/HeosRemote.res
+/Examples/HeosRemote2/HeosRemote.res
