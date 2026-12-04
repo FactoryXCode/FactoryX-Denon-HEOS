@@ -10,7 +10,7 @@
 // Release date: 24-01-2026
 // Language: ENU
 //
-// Revision Version: 4.1.0
+// Revision Version: 1.1.2
 // Description: Native UPnP AVTransport seeking for the HEOS receiver.
 //
 // Company: FactoryX
@@ -62,13 +62,6 @@ unit HEOS.UPnP;
 
 interface
 
-function TrySeekReceiverPosition(const AHost: string;
-                                 const APositionMs: Int64;
-                                 APort: Word; out ErrorText: string): Boolean;
-
-
-implementation
-
 uses
 
   {WinApi}
@@ -81,35 +74,70 @@ uses
   {Xml}
   Winapi.msxml;
 
+
+  function TrySeekReceiverPosition(const AHost: string;
+                                   const APositionMs: Int64;
+                                   APort: Word; out ErrorText: string): Boolean;
+
 type
 
   HINTERNET = Pointer;
 
-function WinHttpOpen(Agent: PWideChar; AccessType: DWORD; ProxyName,
-                      ProxyBypass: PWideChar; Flags: DWORD): HINTERNET; stdcall; external 'winhttp.dll';
-function WinHttpConnect(Session: HINTERNET; ServerName: PWideChar;
-                         ServerPort: Word; Reserved: DWORD): HINTERNET; stdcall; external 'winhttp.dll';
-function WinHttpOpenRequest(Connection: HINTERNET; Verb, ObjectName,
-                             Version, Referrer: PWideChar; AcceptTypes: Pointer;
-                             Flags: DWORD): HINTERNET; stdcall; external 'winhttp.dll';
-function WinHttpSendRequest(Request: HINTERNET; Headers: PWideChar;
-                             HeadersLength: DWORD; Optional: Pointer;
-                             OptionalLength, TotalLength: DWORD;
-                             Context: NativeUInt): BOOL; stdcall; external 'winhttp.dll';
-function WinHttpReceiveResponse(Request: HINTERNET; Reserved: Pointer): BOOL; stdcall; external 'winhttp.dll';
-function WinHttpReadData(Request: HINTERNET; Buffer: Pointer;
-                          BytesToRead: DWORD; var BytesRead: DWORD): BOOL; stdcall; external 'winhttp.dll';
-function WinHttpQueryHeaders(Request: HINTERNET; InfoLevel: DWORD;
-                              Name: PWideChar; Buffer: Pointer;
-                              var BufferLength: DWORD; Index: Pointer): BOOL; stdcall; external 'winhttp.dll';
-function WinHttpSetTimeouts(Session: HINTERNET; ResolveTimeout,
-                             ConnectTimeout, SendTimeout,
-                             ReceiveTimeout: Integer): BOOL; stdcall; external 'winhttp.dll';
-function WinHttpCloseHandle(Handle: HINTERNET): BOOL; stdcall; external 'winhttp.dll';
+  function WinHttpOpen(Agent: PWideChar;
+                       AccessType: DWORD;
+                       ProxyName: PWideChar;
+                       ProxyBypass: PWideChar;
+                       Flags: DWORD): HINTERNET; stdcall;
 
+  function WinHttpConnect(Session: HINTERNET;
+                          ServerName: PWideChar;
+                          ServerPort: Word;
+                          Reserved: DWORD): HINTERNET; stdcall;
+
+  function WinHttpOpenRequest(Connection: HINTERNET;
+                              Verb: PWideChar;
+                              ObjectName: PWideChar;
+                              Version: PWideChar;
+                              Referrer: PWideChar;
+                              AcceptTypes: Pointer;
+                              Flags: DWORD): HINTERNET; stdcall;
+
+  function WinHttpSendRequest(Request: HINTERNET;
+                              Headers: PWideChar;
+                              HeadersLength: DWORD;
+                              Optional: Pointer;
+                              OptionalLength: DWORD;
+                              TotalLength: DWORD;
+                              Context: NativeUInt): BOOL; stdcall;
+
+  function WinHttpReceiveResponse(Request: HINTERNET;
+                                  Reserved: Pointer): BOOL; stdcall;
+
+  function WinHttpReadData(Request: HINTERNET;
+                           Buffer: Pointer;
+                           BytesToRead: DWORD;
+                           var BytesRead: DWORD): BOOL; stdcall;
+
+  function WinHttpQueryHeaders(Request: HINTERNET;
+                               InfoLevel: DWORD;
+                               Name: PWideChar;
+                               Buffer: Pointer;
+                               var BufferLength: DWORD;
+                               Index: Pointer): BOOL; stdcall;
+
+  function WinHttpSetTimeouts(Session: HINTERNET;
+                              ResolveTimeout: Integer;
+                              ConnectTimeout: Integer;
+                              SendTimeout: Integer;
+                              ReceiveTimeout: Integer): BOOL; stdcall;
+
+  function WinHttpCloseHandle(Handle: HINTERNET): BOOL; stdcall;
+
+
+implementation
 
 function FindNode(const ANode: IXMLDOMNode;
-                    const AName: string): IXMLDOMNode;
+                  const AName: string): IXMLDOMNode;
 var
   i: Integer;
 
@@ -126,9 +154,8 @@ begin
 
   for i := 0 to ANode.childNodes.length - 1 do
     begin
-
       Result := FindNode(ANode.childNodes.item[i],
-                           AName);
+                         AName);
       if (Result <> nil) then
         Exit;
     end;
@@ -136,7 +163,7 @@ end;
 
 
 function NodeText(const ANode: IXMLDOMNode;
-                    const AName: string): string;
+                  const AName: string): string;
 var
   Node: IXMLDOMNode;
 
@@ -144,7 +171,7 @@ begin
 
   Result := '';
   Node := FindNode(ANode,
-                     AName);
+                   AName);
 
   if (Node <> nil) then
     Result := Node.Text;
@@ -163,9 +190,8 @@ begin
     Exit;
 
   if SameText(ANode.baseName,
-                'service') and
-     (Pos('urn:schemas-upnp-org:service:AVTransport:',
-            NodeText(ANode, 'serviceType')) = 1) then
+              'service') and (Pos('urn:schemas-upnp-org:service:AVTransport:',
+                                  NodeText(ANode, 'serviceType')) = 1) then
     Exit(ANode);
 
   for i := 0 to ANode.childNodes.length - 1 do
@@ -178,29 +204,51 @@ begin
 end;
 
 
-function TryLoadXml(const Text: string; out Doc: IXMLDOMDocument; out ErrorText: string): Boolean;
-var Code: HRESULT;
+function TryLoadXml(const Text: string;
+                    out Doc: IXMLDOMDocument;
+                    out ErrorText: string): Boolean;
+var
+  Code: HRESULT;
+
 begin
+
   Result := False;
   Doc := nil;
-  Code := CoCreateInstance(CLASS_DOMDocument60, nil, CLSCTX_INPROC_SERVER, IXMLDOMDocument, Doc);
-  if Failed(Code) then
-    begin ErrorText := Format('Cannot initialize receiver XML parser (0x%.8x)', [Cardinal(Code)]); Exit; end;
+
+  Code := CoCreateInstance(CLASS_DOMDocument60,
+                           nil,
+                           CLSCTX_INPROC_SERVER,
+                           IXMLDOMDocument,
+                           Doc);
+
+ if Failed(Code) then
+    begin
+      ErrorText := Format('Cannot initialize receiver XML parser (0x%.8x)',
+                          [Cardinal(Code)]);
+      Exit;
+    end;
+
   Doc.async := False;
   Doc.resolveExternals := False;
   Doc.validateOnParse := False;
+
   if not Doc.loadXML(Text) then
-    begin ErrorText := 'Receiver returned invalid UPnP XML'; Doc := nil; Exit; end;
+    begin
+      ErrorText := 'Receiver returned invalid UPnP XML';
+      Doc := nil;
+      Exit;
+    end;
   Result := True;
 end;
 
 
 function HttpExchange(const AHost: string;
-                        APort: Word;
-                        const APath,
-                              ABody,
-                              ASoapAction: string;
-                        out AStatus: DWORD; out ErrorText: string): string;
+                      APort: Word;
+                      const APath: string;
+                      const ABody: string;
+                      const ASoapAction: string;
+                      out AStatus: DWORD;
+                      out ErrorText: string): string;
 var
   Session: HINTERNET;
   Connection: HINTERNET;
@@ -226,22 +274,39 @@ begin
   try
 
     Session := WinHttpOpen('HEOSRemote/1.0',
-                             1,
-                             nil,
-                             nil,
-                             0);
-    if (Session = nil) then
-      begin ErrorText := Format('Receiver UPnP request failed (Windows error %d)', [GetLastError]); Exit; end;
+                            1,
+                            nil,
+                            nil,
+                            0);
 
-    if not WinHttpSetTimeouts(Session, 2500, 2500, 3000, 3000) then
-      begin ErrorText := Format('Receiver UPnP request failed (Windows error %d)', [GetLastError]); Exit; end;
+    if (Session = nil) then
+      begin
+        ErrorText := Format('Receiver UPnP request failed (Windows error %d)',
+                            [GetLastError]);
+        Exit;
+      end;
+
+    if not WinHttpSetTimeouts(Session,
+                              2500,
+                              2500,
+                              3000,
+                              3000) then
+      begin
+        ErrorText := Format('Receiver UPnP request failed (Windows error %d)',
+                            [GetLastError]);
+        Exit;
+      end;
 
     Connection := WinHttpConnect(Session,
-                                    PWideChar(AHost),
-                                    APort,
-                                    0);
+                                 PWideChar(AHost),
+                                 APort,
+                                 0);
     if (Connection = nil) then
-      begin ErrorText := Format('Receiver UPnP request failed (Windows error %d)', [GetLastError]); Exit; end;
+      begin
+        ErrorText := Format('Receiver UPnP request failed (Windows error %d)',
+                            [GetLastError]);
+        Exit;
+      end;
 
     Verb := 'GET';
     Headers := '';
@@ -249,54 +314,75 @@ begin
 
     if (ASoapAction <> '') then
       begin
-
         Verb := 'POST';
-        Headers := 'Content-Type: text/xml; charset="utf-8"'#13#10 +
-                   'SOAPACTION: "' + ASoapAction + '"'#13#10;
+        Headers := 'Content-Type: text/xml; charset="utf-8"'#13#10 + 'SOAPACTION: "' + ASoapAction + '"'#13#10;
       end;
 
     Request := WinHttpOpenRequest(Connection,
-                                    PWideChar(Verb),
-                                    PWideChar(APath),
-                                    nil,
-                                    nil,
-                                    nil,
-                                    0);
+                                  PWideChar(Verb),
+                                  PWideChar(APath),
+                                  nil,
+                                  nil,
+                                  nil,
+                                  0);
     if (Request = nil) then
-      begin ErrorText := Format('Receiver UPnP request failed (Windows error %d)', [GetLastError]); Exit; end;
+      begin
+        ErrorText := Format('Receiver UPnP request failed (Windows error %d)',
+                            [GetLastError]);
+        Exit;
+      end;
 
     if not WinHttpSendRequest(Request,
-                                PWideChar(Headers),
-                                Length(Headers),
-                                PAnsiChar(Body),
-                                Length(Body),
-                                Length(Body),
-                                0) then
-      begin ErrorText := Format('Receiver UPnP request failed (Windows error %d)', [GetLastError]); Exit; end;
+                              PWideChar(Headers),
+                              Length(Headers),
+                              PAnsiChar(Body),
+                              Length(Body),
+                              Length(Body),
+                              0) then
+      begin
+        ErrorText := Format('Receiver UPnP request failed (Windows error %d)',
+                            [GetLastError]);
+        Exit;
+      end;
 
     if not WinHttpReceiveResponse(Request,
-                                     nil) then
-      begin ErrorText := Format('Receiver UPnP request failed (Windows error %d)', [GetLastError]); Exit; end;
+                                  nil) then
+      begin
+        ErrorText := Format('Receiver UPnP request failed (Windows error %d)',
+                            [GetLastError]);
+        Exit;
+      end;
 
     Size := SizeOf(AStatus);
     if not WinHttpQueryHeaders(Request,
-                                  19 or $20000000,
-                                  nil,
-                                  @AStatus,
-                                  Size,
-                                  nil) then
-      begin ErrorText := Format('Receiver UPnP request failed (Windows error %d)', [GetLastError]); Exit; end;
+                               19 or $20000000,
+                               nil,
+                               @AStatus,
+                               Size,
+                               nil) then
+      begin
+        ErrorText := Format('Receiver UPnP request failed (Windows error %d)',
+                            [GetLastError]);
+        Exit;
+      end;
 
     repeat
 
       if not WinHttpReadData(Request,
-                                @Buffer[0],
-                                SizeOf(Buffer),
-                                BytesRead) then
-        begin ErrorText := Format('Receiver UPnP request failed (Windows error %d)', [GetLastError]); Exit; end;
+                             @Buffer[0],
+                             SizeOf(Buffer),
+                             BytesRead) then
+        begin
+          ErrorText := Format('Receiver UPnP request failed (Windows error %d)',
+                              [GetLastError]);
+          Exit;
+        end;
 
       if (Data.Size + BytesRead > 1024 * 1024) then
-        begin ErrorText := 'Receiver UPnP response is too large.'; Exit; end;
+        begin
+          ErrorText := 'Receiver UPnP response is too large.';
+          Exit;
+        end;
 
       if (BytesRead > 0) then
         Data.WriteBuffer(Buffer,
@@ -304,29 +390,33 @@ begin
     until (BytesRead = 0);
 
     SetLength(Body,
-                Data.Size);
+              Data.Size);
     if (Data.Size > 0) then
       Move(Data.Memory^,
-             Body[1],
-             Data.Size);
+           Body[1],
+           Data.Size);
 
     Result := UTF8ToString(Body);
   finally
 
     if (Request <> nil) then
       WinHttpCloseHandle(Request);
+
     if (Connection <> nil) then
       WinHttpCloseHandle(Connection);
+
     if (Session <> nil) then
       WinHttpCloseHandle(Session);
+
     Data.Free;
   end;
 end;
 
 
 function ExecuteReceiverSeek(const AHost: string;
-                                 const APositionMs: Int64;
-                                 APort: Word; out ErrorText: string): Boolean;
+                             const APositionMs: Int64;
+                             APort: Word;
+                             out ErrorText: string): Boolean;
 var
   Doc: IXMLDOMDocument;
   Service: IXMLDOMNode;
@@ -341,71 +431,103 @@ begin
 
   Result := False;
   ErrorText := '';
+
   if (APositionMs < 0) then
-    begin ErrorText := 'Seek position must not be negative.'; Exit; end;
+    begin
+      ErrorText := 'Seek position must not be negative.';
+    Exit;
+  end;
 
   try
 
     Body := HttpExchange(AHost,
-                            APort,
-                            '/upnp/desc/aios_device/aios_device.xml',
-                            '',
-                            '',
-                            Status, ErrorText);
-    if ErrorText <> '' then Exit;
-    if (Status <> 200) then
-      begin ErrorText := Format('UPnP discovery failed (HTTP %d).', [Status]); Exit; end;
+                         APort,
+                         '/upnp/desc/aios_device/aios_device.xml',
+                         '',
+                         '',
+                         Status,
+                         ErrorText);
 
-    if not TryLoadXml(Body, Doc, ErrorText) then Exit;
+    if (ErrorText <> '') then
+      Exit;
+
+    if (Status <> 200) then
+      begin
+        ErrorText := Format('UPnP discovery failed (HTTP %d).',
+                            [Status]);
+        Exit;
+      end;
+
+    if not TryLoadXml(Body,
+                      Doc,
+                      ErrorText) then
+      Exit;
+
     Service := FindTransportService(Doc.DocumentElement);
     if (Service = nil) then
-      begin ErrorText := 'Receiver has no UPnP AVTransport service.'; Exit; end;
+      begin
+        ErrorText := 'Receiver has no UPnP AVTransport service.';
+        Exit;
+      end;
 
     ControlPath := NodeText(Service,
-                              'controlURL');
+                            'controlURL');
     ServiceType := NodeText(Service,
-                              'serviceType');
-    if (ControlPath = '') or (ControlPath[1] <> '/') or
-       (Copy(ControlPath, 1, 2) = '//') then
-      begin ErrorText := 'Receiver returned an unsupported UPnP control URL.'; Exit; end;
+                            'serviceType');
+
+    if (ControlPath = '') or (ControlPath[1] <> '/') or (Copy(ControlPath, 1, 2) = '//') then
+      begin
+        ErrorText := 'Receiver returned an unsupported UPnP control URL.';
+        Exit;
+      end;
 
     Seconds := APositionMs div 1000;
     Target := Format('%.2d:%.2d:%.2d',
-                       [Seconds div 3600, (Seconds div 60) mod 60, Seconds mod 60]);
+                     [Seconds div 3600, (Seconds div 60) mod 60, Seconds mod 60]);
+
     Body := '<?xml version="1.0" encoding="utf-8"?>' +
             '<s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/" ' +
             's:encodingStyle="http://schemas.xmlsoap.org/soap/encoding/">' +
             '<s:Body><u:Seek xmlns:u="' + ServiceType + '">' +
             '<InstanceID>0</InstanceID><Unit>REL_TIME</Unit><Target>' + Target +
             '</Target></u:Seek></s:Body></s:Envelope>';
+
     Body := HttpExchange(AHost,
-                            APort,
-                            ControlPath,
-                            Body,
-                            ServiceType + '#Seek',
-                            Status, ErrorText);
-    if ErrorText <> '' then Exit;
+                         APort,
+                         ControlPath,
+                         Body,
+                         ServiceType + '#Seek',
+                         Status,
+                         ErrorText);
+
+    if (ErrorText <> '') then
+      Exit;
+
     Service := nil;
     Doc := nil;
 
     if (Body <> '') then
-      if not TryLoadXml(Body, Doc, ErrorText) then Exit;
+      if not TryLoadXml(Body,
+                        Doc,
+                        ErrorText) then
+        Exit;
 
-    if (Status <> 200) or (Doc = nil) or
-       (FindNode(Doc.DocumentElement, 'SeekResponse') = nil) then
+    if (Status <> 200) or (Doc = nil) or (FindNode(Doc.DocumentElement, 'SeekResponse') = nil) then
       begin
-
         ErrorText := '';
+
         if (Doc <> nil) then
           ErrorText := NodeText(Doc.DocumentElement, 'errorCode') + ' ' +
                        NodeText(Doc.DocumentElement, 'errorDescription');
 
-        ErrorText := Format('Receiver seek failed (HTTP %d): %s', [Status, Trim(ErrorText)]);
+        ErrorText := Format('Receiver seek failed (HTTP %d): %s',
+                            [Status, Trim(ErrorText)]);
         Exit;
       end;
-    Result := True;
-  finally
 
+    Result := True;
+
+  finally
     Service := nil;
     Doc := nil;
   end;
@@ -414,26 +536,56 @@ end;
 
 function TrySeekReceiverPosition(const AHost: string;
                                  const APositionMs: Int64;
-                                 APort: Word; out ErrorText: string): Boolean;
+                                 APort: Word;
+                                 out ErrorText: string): Boolean;
 var
   InitResult: HRESULT;
 
 begin
 
   InitResult := CoInitializeEx(nil,
-                                 COINIT_APARTMENTTHREADED);
+                               COINIT_APARTMENTTHREADED);
   Result := False;
   ErrorText := '';
+
   if Failed(InitResult) then
-    begin ErrorText := Format('Cannot initialize seek COM (0x%.8x)', [Cardinal(InitResult)]); Exit; end;
+    begin
+      ErrorText := Format('Cannot initialize seek COM (0x%.8x)',
+                          [Cardinal(InitResult)]);
+      Exit;
+    end;
 
   try
 
     // Release all XML interface temporaries before leaving the COM apartment.
-    Result := ExecuteReceiverSeek(AHost, APositionMs, APort, ErrorText);
+    Result := ExecuteReceiverSeek(AHost,
+                                  APositionMs,
+                                  APort,
+                                  ErrorText);
   finally
 
     CoUninitialize;
   end;
 end;
+
+//--------------------- External definitions -----------------------------------
+
+const
+  WinHttpLib   = 'winhttp.dll';
+
+
+{$WARN SYMBOL_PLATFORM OFF}
+
+function WinHttpOpen;            external WinHttpLib name 'WinHttpOpen' {$IF COMPILERVERSION > 20.0} delayed {$ENDIF};
+function WinHttpConnect;         external WinHttpLib name 'WinHttpConnect' {$IF COMPILERVERSION > 20.0} delayed {$ENDIF};
+function WinHttpOpenRequest;     external WinHttpLib name 'WinHttpOpenRequest' {$IF COMPILERVERSION > 20.0} delayed {$ENDIF};
+function WinHttpSendRequest;     external WinHttpLib name 'WinHttpSendRequest' {$IF COMPILERVERSION > 20.0} delayed {$ENDIF};
+function WinHttpReceiveResponse; external WinHttpLib name 'WinHttpReceiveResponse' {$IF COMPILERVERSION > 20.0} delayed {$ENDIF};
+function WinHttpReadData;        external WinHttpLib name 'WinHttpReadData' {$IF COMPILERVERSION > 20.0} delayed {$ENDIF};
+function WinHttpQueryHeaders;    external WinHttpLib name 'WinHttpQueryHeaders' {$IF COMPILERVERSION > 20.0} delayed {$ENDIF};
+function WinHttpSetTimeouts;     external WinHttpLib name 'WinHttpSetTimeouts' {$IF COMPILERVERSION > 20.0} delayed {$ENDIF};
+function WinHttpCloseHandle;     external WinHttpLib name 'WinHttpCloseHandle' {$IF COMPILERVERSION > 20.0} delayed {$ENDIF};
+
+{$WARN SYMBOL_PLATFORM ON}
+
 end.

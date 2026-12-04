@@ -10,7 +10,7 @@
 // Release date: 24-01-2026
 // Language: ENU
 //
-// Revision Version: 4.1.0
+// Revision Version: 1.1.2
 // Description:  Native Windows sockets and bounded receiver connections.
 //
 // Company: FactoryX
@@ -273,7 +273,8 @@ var
   Error: Integer;
   Len: Integer;
   HostAnsi: AnsiString;
-  Writable, Failed: TFDSet;
+  Writable: TFDSet;
+  Failed: TFDSet;
   Timeout: TTimeVal;
 
 begin
@@ -444,6 +445,7 @@ constructor THeosConnection.CreateSocket(ASocket: TSocket);
 begin
 
   inherited Create;
+
   FSocket := ASocket;
 end;
 
@@ -648,9 +650,11 @@ begin
             ErrorText := 'Receiver closed connection.';
           Exit;
         end;
+
       SetString(Chunk,
                 PAnsiChar(@Buffer[0]),
                 N);
+
       FReadBuffer := FReadBuffer + Chunk;
     end;
 end;
@@ -770,7 +774,6 @@ begin
 
   if (S = INVALID_SOCKET) then
     begin
-
       ErrorText := SocketError('Cannot create route socket',
                                WSAGetLastError);
       Exit;
@@ -790,7 +793,6 @@ begin
                Addr,
                SizeOf(Addr)) = SOCKET_ERROR then
       begin
-
         ErrorText := SocketError('Cannot find receiver route',
                                  WSAGetLastError);
         Exit;
@@ -884,7 +886,7 @@ procedure SendText(S: TSocket;
 
 begin
 
-  if Text <> '' then
+  if (Text <> '') then
     SendBytes(S,
               PAnsiChar(Text),
               Length(Text));
@@ -945,6 +947,7 @@ end;
 
 
 initialization
+
   // Leave initialization failures available as normal connection results.
   StartupError := WSAStartup($0202,
                              WsaData);

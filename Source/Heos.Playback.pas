@@ -10,7 +10,7 @@
 // Release date: 13-08-2025
 // Language: ENU
 //
-// Revision Version: 4.1.0
+// Revision Version: 1.1.2
 // Description: Heos main.
 //
 //
@@ -433,24 +433,34 @@ var
 begin
 
   Result := nil;
-  if not Client.TrySend(UTF8Encode('heos://' + Command + #13#10), FError) then Exit;
+  if not Client.TrySend(UTF8Encode('heos://' + Command + #13#10),
+                        FError) then
+    Exit;
+
   Timer := TStopwatch.StartNew();
 
   while (not Terminated) and (Timer.ElapsedMilliseconds < 6000) do
   begin
-    if not Client.TryReadLine(#10, 500, Line, FError) then Exit;
+    if not Client.TryReadLine(#10, 500, Line, FError) then
+      Exit;
+
     Line := Trim(Line);
 
     if (Line = '') then
       Continue;
 
     Value := TJSONObject.ParseJSONValue(Line);
+
     try
       if not (Value is TJSONObject) then
         Continue;
 
       if not (TJSONObject(Value).GetValue('heos') is TJSONObject) then
-        begin FError := 'HEOS response has no valid header'; Exit; end;
+        begin
+          FError := 'HEOS response has no valid header';
+          Exit;
+        end;
+
       Header := TJSONObject(TJSONObject(Value).GetValue('heos'));
 
       if (JsonText(Header,
@@ -459,7 +469,11 @@ begin
 
       if (JsonText(Header,
                    'result') <> 'success') then
-        begin FError := 'HEOS rejected request: ' + JsonText(Header, 'message'); Exit; end;
+        begin
+          FError := 'HEOS rejected request: ' + JsonText(Header,
+                                                         'message');
+          Exit;
+        end;
 
       Result := TJSONObject(Value);
       Value := nil;
@@ -493,21 +507,37 @@ begin
     try
       if (FAction = haSeek) then
         begin
-          if not TrySeekReceiverPosition(FHost, FSeekPositionMs, 60006, FError) then Exit;
+          if not TrySeekReceiverPosition(FHost,
+                                         FSeekPositionMs,
+                                         60006,
+                                         FError) then
+            Exit;
+
           FSummary := 'Receiver accepted seek position.';
           Exit;
         end;
 
-      if not THEOSConnection.TryConnect(FHost, FPort, 2500, Client, FError) then Exit;
+      if not THEOSConnection.TryConnect(FHost,
+                                        FPort,
+                                        2500,
+                                        Client,
+                                        FError) then
+        Exit;
 
       Reply := Exchange(Client,
                         'player/get_players',
                         'player/get_players');
-      if Reply = nil then Exit;
+
+      if (Reply = nil) then
+        Exit;
 
       try
         if not (Reply.GetValue('payload') is TJSONArray) then
-          begin FError := 'No HEOS players returned'; Exit; end;
+          begin
+            FError := 'No HEOS players returned';
+            Exit;
+          end;
+
         Players := TJSONArray(Reply.GetValue('payload'));
 
         Pid := '';
@@ -526,7 +556,10 @@ begin
                                       'pid');
 
         if (Pid = '') then
-          begin FError := 'Could not identify this receiver in HEOS'; Exit; end;
+          begin
+            FError := 'Could not identify this receiver in HEOS';
+            Exit;
+          end;
 
       finally
         Reply.Free;
@@ -538,8 +571,14 @@ begin
       if (FAction = haPlayUrl) then
         begin
           Command := 'browse/play_stream?pid=' + Pid + '&url=' + FUrl;
-          Reply := Exchange(Client, Command, 'browse/play_stream');
-      if Reply = nil then Exit;
+
+          Reply := Exchange(Client,
+                            Command,
+                            'browse/play_stream');
+
+          if (Reply = nil) then
+            Exit;
+
           Reply.Free;
           FSummary := 'HEOS accepted the stream URL. Playback may take a few seconds.';
         end
@@ -549,7 +588,9 @@ begin
             Reply := Exchange(Client,
                               'player/get_play_state?pid=' + Pid,
                               'player/get_play_state');
-      if Reply = nil then Exit;
+            if (Reply = nil) then
+              Exit;
+
             try
               Command := JsonText(TJSONObject(Reply.GetValue('heos')),
                                   'message');
@@ -579,7 +620,9 @@ begin
         Reply := Exchange(Client,
                           'player/set_play_state?pid=' + Pid + '&state=' + State,
                           'player/set_play_state');
-      if Reply = nil then Exit;
+        if (Reply = nil) then
+          Exit;
+
         Reply.Free;
         FSummary := 'HEOS accepted playback state: ' + State;
       end;

@@ -1,4 +1,4 @@
-// FactoryX
+﻿// FactoryX
 //
 // Copyright: FactoryX. All rights reserved.
 //
@@ -10,7 +10,7 @@
 // Release date: 30-10-2026
 // Language: ENU
 //
-// Revision Version: 1.1.2.0
+// Revision Version: 1.1.2
 // Description: Asynchronous receiver-supplied station artwork.
 //
 // Company: FactoryX
@@ -91,6 +91,7 @@ type
     property Graphic: TGraphic read FGraphic;
     property ErrorText: string read FErrorText;
   end;
+  
 
 implementation
 

@@ -1,4 +1,4 @@
-// FactoryX
+﻿// FactoryX
 //
 // Copyright: FactoryX. All rights reserved.
 //
@@ -10,7 +10,7 @@
 // Release date: 30-10-2026
 // Language: ENU
 //
-// Revision Version: 1.1.2.0
+// Revision Version: 1.1.2
 // Description: Asynchronous custom station URL response check.
 //
 // Company: FactoryX
@@ -27,7 +27,7 @@
 // Remarks: Requires Windows 10 or higher.
 //
 // Related objects: RDJ Pro
-// Related projects: MfPackX410
+// Related projects: MfPackX410 
 // Known Issues: -
 //
 // Compiler version: 23 up to 35
@@ -63,6 +63,7 @@ interface
 
 uses
 
+  {System}
   System.Classes,
   System.SysUtils;
 
@@ -86,18 +87,23 @@ type
 
     constructor Create(const Url: string);
     destructor Destroy(); override;
+    
     class procedure Release(var Probe: THeosRadioStreamProbe); static;
+    
     property ErrorText: string read FErrorText;
     property LogoUrl: string read FLogoUrl;
     property ResolvedUrl: string read FResolvedUrl;
   end;
+  
 
 implementation
 
 uses
 
-  Winapi.Windows,
-  Winapi.WinInet,
+  {WinApi}
+  WinApi.Windows,
+  WinApi.WinInet,
+  {System}
   System.StrUtils,
   System.RegularExpressions;
 
@@ -111,9 +117,9 @@ begin
   Text := '';
 
   if (FormatMessage(FORMAT_MESSAGE_FROM_HMODULE or FORMAT_MESSAGE_FROM_SYSTEM or
-                      FORMAT_MESSAGE_IGNORE_INSERTS,
-                      Pointer(GetModuleHandle('wininet.dll')), ErrorCode, 0,
-                      @Buffer[0], Length(Buffer), nil) > 0) then
+                    FORMAT_MESSAGE_IGNORE_INSERTS,
+                    Pointer(GetModuleHandle('wininet.dll')), ErrorCode, 0,
+                    @Buffer[0], Length(Buffer), nil) > 0) then
     Text := Trim(PChar(@Buffer[0]));
 
   if (Text = '') then
@@ -149,7 +155,6 @@ begin
   Reaper := TThread.CreateAnonymousThread(
     procedure
     begin
-
       Pending.WaitFor();
       Pending.Free();
     end);
@@ -205,6 +210,7 @@ var
   Link: TMatch;
   Href: TMatch;
   Stream: TMemoryStream;
+  
 begin
 
   Result := False;
@@ -215,31 +221,50 @@ begin
   try
     try
       Session := InternetOpen('FactoryX HEOS Remote stream check',
-                               INTERNET_OPEN_TYPE_PRECONFIG, nil, nil, 0);
+                               INTERNET_OPEN_TYPE_PRECONFIG,
+                               nil,
+                               nil,
+                               0);
 
       if not Assigned(Session) then
         begin
           ErrorCode := Winapi.Windows.GetLastError();
-          FErrorText := StreamInternetError('Cannot initialize the URL check', ErrorCode);
+          FErrorText := StreamInternetError('Cannot initialize the URL check',
+                                            ErrorCode);
           Exit;
         end;
 
       Timeout := 1500;
-      InternetSetOption(Session, INTERNET_OPTION_CONNECT_TIMEOUT, @Timeout, SizeOf(Timeout));
-      InternetSetOption(Session, INTERNET_OPTION_SEND_TIMEOUT, @Timeout, SizeOf(Timeout));
-      InternetSetOption(Session, INTERNET_OPTION_RECEIVE_TIMEOUT, @Timeout, SizeOf(Timeout));
+      InternetSetOption(Session,
+                        INTERNET_OPTION_CONNECT_TIMEOUT,
+                        @Timeout,
+                        SizeOf(Timeout));
+                        
+      InternetSetOption(Session,
+                        INTERNET_OPTION_SEND_TIMEOUT,
+                        @Timeout,
+                        SizeOf(Timeout));
+                        
+      InternetSetOption(Session,
+                        INTERNET_OPTION_RECEIVE_TIMEOUT,
+                        @Timeout,
+                        SizeOf(Timeout));
 
       if Terminated then
         Exit;
 
-      Request := InternetOpenUrl(Session, PChar(Url), nil, 0,
-                                  INTERNET_FLAG_RELOAD or INTERNET_FLAG_NO_CACHE_WRITE or
-                                  INTERNET_FLAG_NO_COOKIES or INTERNET_FLAG_NO_UI, 0);
+      Request := InternetOpenUrl(Session,
+                                 PChar(Url),
+                                 nil,
+                                 0,
+                                 INTERNET_FLAG_RELOAD or INTERNET_FLAG_NO_CACHE_WRITE or INTERNET_FLAG_NO_COOKIES or INTERNET_FLAG_NO_UI,
+                                 0);
 
       if not Assigned(Request) then
         begin
           ErrorCode := Winapi.Windows.GetLastError();
-          FErrorText := StreamInternetError('Cannot reach the stream URL from this PC', ErrorCode);
+          FErrorText := StreamInternetError('Cannot reach the stream URL from this PC',
+                                            ErrorCode);
           Exit;
         end;
 
@@ -247,17 +272,22 @@ begin
       Index := 0;
       Size := SizeOf(Status);
 
-      if not HttpQueryInfo(Request, HTTP_QUERY_STATUS_CODE or HTTP_QUERY_FLAG_NUMBER,
-                             @Status, Size, Index) then
+      if not HttpQueryInfo(Request,
+                           HTTP_QUERY_STATUS_CODE or HTTP_QUERY_FLAG_NUMBER,
+                           @Status,
+                           Size,
+                           Index) then
         begin
           ErrorCode := Winapi.Windows.GetLastError();
-          FErrorText := StreamInternetError('Cannot read the HTTP response', ErrorCode);
+          FErrorText := StreamInternetError('Cannot read the HTTP response',
+                                            ErrorCode);
           Exit;
         end;
 
       if (Status < 200) or (Status >= 300) then
         begin
-          FErrorText := Format('The stream URL returned HTTP %d. Check that its audio server is running.', [Status]);
+          FErrorText := Format('The stream URL returned HTTP %d. Check that its audio server is running.',
+                               [Status]);
           Exit;
         end;
 
@@ -265,19 +295,27 @@ begin
       Size := SizeOf(Header);
       ContentType := '';
 
-      if HttpQueryInfo(Request, HTTP_QUERY_CONTENT_TYPE, @Header[0], Size, Index) then
+      if HttpQueryInfo(Request,
+                       HTTP_QUERY_CONTENT_TYPE,
+                       @Header[0],
+                       Size,
+                       Index) then
         ContentType := LowerCase(Trim(PChar(@Header[0])));
 
       EffectiveUrl := Url;
       Size := SizeOf(Combined);
 
-      if InternetQueryOption(Request, INTERNET_OPTION_URL, @Combined[0], Size) then
+      if InternetQueryOption(Request,
+                             INTERNET_OPTION_URL,
+                             @Combined[0],
+                             Size) then
         EffectiveUrl := PChar(@Combined[0]);
 
       if StartsText('text/html', ContentType) or
          StartsText('application/xhtml', ContentType) then
         begin
           FErrorText := 'This URL is a webpage, not an audio stream. HEOS needs a direct MP3/AAC stream URL; the browser broadcast cannot be played directly.';
+           
           // Resolve a website only once; an HTML fallback must never loop.
           if not ResolveWebsite then
             Exit;
@@ -289,13 +327,19 @@ begin
             begin
               Count := 0;
 
-              if not InternetReadFile(Request, @Buffer[0], SizeOf(Buffer), Count) or (Count = 0) then
+              if not InternetReadFile(Request,
+                                      @Buffer[0],
+                                      SizeOf(Buffer),
+                                      Count) or (Count = 0) then
                 Break;
 
-              Stream.WriteBuffer(Buffer[0], Count);
+              Stream.WriteBuffer(Buffer[0],
+                                 Count);
             end;
 
-          SetString(HtmlBytes, PAnsiChar(Stream.Memory), Stream.Size);
+          SetString(HtmlBytes,
+                    PAnsiChar(Stream.Memory),
+                    Stream.Size);
           Html := UTF8ToString(HtmlBytes);
 
           for Link in TRegEx.Matches(Html, '<link\b[^>]*>', [roIgnoreCase]) do
@@ -307,8 +351,11 @@ begin
                   begin
                     Size := Length(Combined);
 
-                    if InternetCombineUrl(PChar(EffectiveUrl), PChar(Href.Groups[1].Value),
-                                            @Combined[0], Size, 0) then
+                    if InternetCombineUrl(PChar(EffectiveUrl),
+                                          PChar(Href.Groups[1].Value),
+                                          @Combined[0],
+                                          Size,
+                                          0) then
                       FLogoUrl := PChar(@Combined[0]);
 
                     Break;
@@ -320,8 +367,11 @@ begin
 
           Size := Length(Combined);
 
-          if not InternetCombineUrl(PChar(EffectiveUrl), '/radio/live.aac',
-                                       @Combined[0], Size, 0) then
+          if not InternetCombineUrl(PChar(EffectiveUrl),
+                                    '/radio/live.aac',
+                                    @Combined[0],
+                                    Size,
+                                    0) then
             Exit;
 
           AudioUrl := PChar(@Combined[0]);
@@ -331,8 +381,7 @@ begin
           Result := ProbeUrl(AudioUrl, False);
 
           if not Result and not Terminated then
-            FErrorText := 'This URL is a webpage. Its direct AAC stream is unavailable (' +
-                          AudioUrl + '): ' + FErrorText;
+            FErrorText := 'This URL is a webpage. Its direct AAC stream is unavailable (' + AudioUrl + '): ' + FErrorText;
           Exit;
         end
       else if StartsText('image/', ContentType) or
@@ -353,11 +402,13 @@ begin
           FResolvedUrl := EffectiveUrl;
           Result := True;
         end;
+        
     except
       on E: Exception do
         if (FErrorText = '') then
           FErrorText := E.Message;
     end;
+    
   finally
     Stream.Free();
 

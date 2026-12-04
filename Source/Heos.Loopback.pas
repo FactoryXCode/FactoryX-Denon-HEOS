@@ -10,7 +10,7 @@
 // Release date: 13-08-2025
 // Language: ENU
 //
-// Revision Version: 4.1.0
+// Revision Version: 1.1.2
 // Description: Loopback capturer.
 //
 //
@@ -99,8 +99,10 @@ type
 
     constructor Create(Server: THEOSAudioServer;
                        InitializeOnly: Boolean = False;
-                       ABitrateKbps: Integer = 192; AChannels: Integer = 2);
-    destructor Destroy; override;
+                       ABitrateKbps: Integer = 192;
+                       AChannels: Integer = 2);
+
+    destructor Destroy(); override;
 
     function Ready(): Boolean;
 
@@ -130,8 +132,10 @@ uses
   {Application}
   Heos.AacEncoder;
 
-constructor THEOSLoopback.Create(Server: THEOSAudioServer; InitializeOnly: Boolean;
-                                 ABitrateKbps: Integer; AChannels: Integer);
+constructor THEOSLoopback.Create(Server: THEOSAudioServer;
+                                 InitializeOnly: Boolean;
+                                 ABitrateKbps: Integer;
+                                 AChannels: Integer);
 begin
 
   inherited Create(True);
@@ -141,10 +145,14 @@ begin
   FInitializeOnly := InitializeOnly;
   FBitrateKbps := ABitrateKbps;
   FChannels := AChannels;
-  FReady := TEvent.Create(nil, True, False, '');
+  FReady := TEvent.Create(nil,
+                          True,
+                          False,
+                          '');
 end;
 
-destructor THEOSLoopback.Destroy;
+
+destructor THEOSLoopback.Destroy();
 begin
 
   Terminate;
@@ -193,19 +201,25 @@ var
   function CheckHR(HR: HRESULT; const Operation: string): Boolean;
   begin
     Result := Succeeded(HR);
-    if not Result then FError := System.SysUtils.Format('%s failed (0x%.8x)', [Operation, Cardinal(HR)]);
+
+    if not Result then
+      FError := System.SysUtils.Format('%s failed (0x%.8x)',
+                                       [Operation, Cardinal(HR)]);
   end;
 
   function Encode(Count: Integer;
-                   Silent: Boolean;
-                   Buffer: PByte): Boolean;
+                  Silent: Boolean;
+                  Buffer: PByte): Boolean;
   var
     Index: Integer;
 
   begin
 
     Result := False;
-    if Count <= 0 then Exit(True);
+
+    if (Count <= 0) then
+      Exit(True);
+
     SetLength(Samples,
               Count * FChannels);
 
@@ -216,6 +230,7 @@ var
     else
       begin
         PCM := PSmallInt(Buffer);
+
         if (FChannels = 1) then
           for Index := 0 to Count - 1 do
             begin
@@ -240,6 +255,7 @@ var
       Exit;
 
     FServer.Push(Encoded);
+
     Inc(SentFrames,
         Count);
     Result := True;
@@ -261,7 +277,7 @@ begin
       CoReady := True;
 
       if not CheckHR(MFStartup(MF_VERSION,
-                     MFSTARTUP_FULL),
+                               MFSTARTUP_FULL),
                      'Start Media Foundation') then
         Exit;
 
@@ -272,7 +288,8 @@ begin
                                       CLSCTX_INPROC_SERVER,
                                       IID_IMMDeviceEnumerator,
                                       Enumerator),
-                     'Create audio device enumerator') then Exit;
+                     'Create audio device enumerator') then
+        Exit;
 
       if not CheckHR(Enumerator.GetDefaultAudioEndpoint(eRender,
                                                         eMultimedia,
@@ -306,12 +323,12 @@ begin
                                       0,
                                       @Format,
                                       nil),
-                    'Initialize stereo Windows audio capture') then
+                     'Initialize stereo Windows audio capture') then
         Exit;
 
       if not CheckHR(Audio.GetService(IID_IAudioCaptureClient,
                                       Capture),
-                    'Get audio capture service') then
+                     'Get audio capture service') then
         Exit;
 
       Encoder := THEOSAacEncoder.Create();
@@ -352,6 +369,7 @@ begin
                                              nil),
                            'Read Windows audio') then
               Exit;
+
             try
               if (Frames > 0) then
                 if not Encode(Frames,

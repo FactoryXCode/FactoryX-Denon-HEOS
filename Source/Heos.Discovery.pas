@@ -10,7 +10,7 @@
 // Release date: 24-01-2026
 // Language: ENU
 //
-// Revision Version: 1.0.0.1
+// Revision Version: 1.1.2
 // Description: Native SSDP discovery for HEOS network devices.
 //
 // Company: FactoryX

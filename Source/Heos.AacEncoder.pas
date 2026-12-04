@@ -10,7 +10,7 @@
 // Release date: 24-01-2026
 // Language: ENU
 //
-// Revision Version: 4.1.0
+// Revision Version: 1.1.2
 // Description: Split out from MfIcecastBroadcastEngine.
 //
 // Company: FactoryX
@@ -236,7 +236,8 @@ begin
 
   // Denon HTTP live playback needs ADTS framing, rather than raw AAC.
   hr := FOutputType.SetUINT32(MF_MT_AAC_PAYLOAD_TYPE, 1);
-  if Failed(hr) then Exit(hr);
+  if Failed(hr) then
+    Exit(hr);
 
   hr := FTransform.SetOutputType(0,
                                  FOutputType,
@@ -710,6 +711,7 @@ begin
 
   SetLength(AOutBuf,
             0);
+
   SetLength(Combined,
             0);
 

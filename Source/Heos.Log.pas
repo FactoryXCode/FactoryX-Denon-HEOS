@@ -10,7 +10,7 @@
 // Release date: 24-01-2026
 // Language: ENU
 //
-// Revision Version: 4.1.0
+// Revision Version: 1.1.2
 // Description: UTF-8 session logs for application and playback diagnostics.
 //
 // Company: FactoryX
@@ -87,6 +87,7 @@ type
     property FileName: string read FFileName;
     property ErrorText: string read FErrorText;
   end;
+  
 
 implementation
 
@@ -101,8 +102,7 @@ begin
   inherited Create();
   FHandle := INVALID_HANDLE_VALUE;
 
-  if not DirectoryExists(Directory) and
-     not CreateDirectory(PChar(Directory), nil) then
+  if not DirectoryExists(Directory) and not CreateDirectory(PChar(Directory), nil) then
     begin
       Error := GetLastError();
       FErrorText := 'Cannot create log directory: ' + SysErrorMessage(Error);
@@ -116,17 +116,20 @@ begin
   for Attempt := 0 to 99 do
     begin
       FFileName := BaseName;
+
       if (Attempt > 0) then
         FFileName := FFileName + '-' + IntToStr(Attempt);
+
       FFileName := FFileName + '.log';
 
       FHandle := CreateFile(PChar(FFileName),
-                             GENERIC_WRITE,
-                             FILE_SHARE_READ,
-                             nil,
-                             CREATE_NEW,
-                             FILE_ATTRIBUTE_NORMAL,
-                             0);
+                            GENERIC_WRITE,
+                            FILE_SHARE_READ,
+                            nil,
+                            CREATE_NEW,
+                            FILE_ATTRIBUTE_NORMAL,
+                            0);
+
       if (FHandle <> INVALID_HANDLE_VALUE) then
         Exit;
 
@@ -166,13 +169,14 @@ begin
 
   Data := TEncoding.UTF8.GetBytes(Line);
   Offset := 0;
+
   while (Offset < Length(Data)) do
     begin
       if not WriteFile(FHandle,
-                        Data[Offset],
-                        Length(Data) - Offset,
-                        Written,
-                        nil) then
+                       Data[Offset],
+                       Length(Data) - Offset,
+                       Written,
+                       nil) then
         begin
           Error := GetLastError();
           FErrorText := 'Cannot write log file: ' + SysErrorMessage(Error);

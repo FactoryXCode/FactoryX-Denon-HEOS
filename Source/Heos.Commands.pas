@@ -10,7 +10,7 @@
 // Release date: 28-10-2026
 // Language: ENU
 //
-// Revision Version: 1.0.0.1
+// Revision Version: 1.1.2
 // Description: Typed HEOS CLI command builders.
 //
 // Company: FactoryX

@@ -10,7 +10,7 @@
 // Release date: 24-01-2026
 // Language: ENU
 //
-// Revision Version: 4.1.0
+// Revision Version: 1.1.2
 // Description: Checked INI persistence for live HEOS controls.
 //
 // Company: FactoryX
@@ -64,6 +64,9 @@ unit Heos.Files;
 interface
 
 uses
+
+  {WinApi}
+  WinApi.Windows,
   {System}
   System.Classes,
   System.SysUtils,
@@ -78,14 +81,9 @@ uses
                           Ini: TMemIniFile;
                           out ErrorText: string;
                           Encoding: TEncoding = nil): Boolean;
-                          
+
 
 implementation
-
-uses
-  {WinApi}
-  WinApi.Windows;
-
 
 function FileError(const Operation: string): string;
 
