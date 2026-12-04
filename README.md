@@ -11,8 +11,8 @@ The APIs use native Windows sockets; no Indy or third-party JSON libraries are n
 The AVR API adds receiver power, Main Zone and Zone 2 activation, input selection, volume, mute, balance and tone controls.  
 It also provides surround mode and Dynamic EQ commands.  
 HEOS playback and AVR settings use separate protocols, with availability depending on the receiver, firmware and music service.  
-Tip: Denon/Marantz devices can reply on it's capabillities on demand, implement such to write software for different Denon/Marantz devices when needed.  
-
+Tip: Denon/Marantz devices can list their capabillities on demand, implement such to write software for different Denon/Marantz devices when needed.  
+``curl.exe "http://192.168.50.86:8080/goform/Deviceinfo.xml``  or 
   
 ##Remote samples
   
