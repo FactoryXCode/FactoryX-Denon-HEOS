@@ -5,7 +5,7 @@ Requires Windows 10 or later.
 NOTES:  
 This release is updated for compiler version 23 up to 34.  
 SDK version 10.0.28000.2705 (Win 11)  
-Minimum supported MfPack version: 4.1.0 
+Minimum supported MfPack version: 4.1.0 (only needed for sample HeosRemote2)
   
 This is the maintained full Delphi VCL HEOS Remote application.  
 It includes the working radio window, AVR controls, 
@@ -212,7 +212,19 @@ They do not raise Delphi exceptions or open modal error dialogs.
 Checked socket methods distinguish an ordinary polling timeout from disconnect/error; playback commands are never replayed after an uncertain send.  
 INI writes use checked OS I/O and replace the previous file only after a complete save.  
   
-Project: MFPack - FactoryX-HEOS-CLI - Samples   
+## Project Options  
+  
+Add the following items to the Search path:
+- yourpath\MfPack\src;
+- yourpath\FactoryX-HEOS-CLI\AVR\Source
+- yourpath\FactoryX-HEOS-CLI\Source
+- yourpath\FactoryX-HEOS-CLI\Examples\HEOSRemote2\Controls
+- yourpath\FactoryX-HEOS-CLI\Examples\HEOSRemote2\Playlists
+- yourpath\FactoryX-HEOS-CLI\Examples\HEOSRemote2\RDJ
+  
+  
+  
+Project: MFPack - FactoryX-HEOS-CLI - Examples   
   
 Project location: https://github.com/FactoryXCode/FactoryX-Denon-HEOS  
   
