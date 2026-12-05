@@ -10,8 +10,7 @@ Minimum supported MfPack version: 4.1.0
 This is the extended HEOS Remote application.  
 It includes the working radio window, AVR controls,
 standard buttons and trackbars, playlist editor, RDJ integration, local-file streaming and Windows sound capture.  
-Forms remain PAS/DFM pairs editable in the Delphi IDE.  
-The application uses standard VCL controls. 
+The application uses standard VCL controls, no 3th party controls are involved.. 
   
 Reusable playback and radio workers live alongside the HEOS CLI units in `Source`.  
 Receiver adapters are `AVR.Transport` and `AVR.Discovery`  
