@@ -151,7 +151,7 @@ The regression receiver holds unknown status on the connection which sent Play, 
 ## Receiver capabilities (1.1.2)
   
 The console uses `Avr.Capabilities.pas` from this repository's `AVR/Source` folder.  
-Both the API `Source` and `AVR/Source` folders are included by the project and build script.  
+Both the API `Source` and `AVR/Source` folders should be included by the project settings.  
 On startup it restores cached capabilities, then refreshes `/goform/Deviceinfo.xml`
 in a background worker after the receiver is confirmed. No zone is powered on.  
   
