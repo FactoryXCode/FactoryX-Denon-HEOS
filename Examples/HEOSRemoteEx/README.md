@@ -8,18 +8,11 @@ SDK version 10.0.28000.2705 (Win 11)
 Minimum supported MfPack version: 4.1.0  
   
 This is the extended HEOS Remote application.  
-It includes the working radio window, AVR controls,
-standard buttons and trackbars, playlist editor, RDJ integration, local-file streaming and Windows sound capture.  
-Forms remain PAS/DFM pairs editable in the Delphi IDE.  
-The application uses standard VCL controls. 
+It includes the working radio window, AVR controls, standard buttons and trackbars,
+playlist editor, RDJ integration, local-file streaming and Windows sound capture.  
+The application uses standard VCL controls, no 3th party controls are involved.  
   
-Reusable playback and radio workers live alongside the HEOS CLI units in `Source`.  
-Receiver adapters are `AVR.Transport` and `AVR.Discovery`  
-in `AVR/Source`; all networking uses the shared `Heos.Sockets` unit.  
-RDJ units and playlist integration remain in this sample's `RDJ` and `Playlists` subdirectories.  
-See [the source map](../Docs/SOURCE-LAYOUT.md).  
-  
-  
+    
 ## Dynamic EQ and Dynamic Volume preferences
 
 Confirmed choices made in the app are saved in `Receiver.ini` under
