@@ -12,7 +12,7 @@ The AVR API adds receiver power, Main Zone and Zone 2 activation, input selectio
 It also provides surround mode and Dynamic EQ commands.  
 HEOS playback and AVR settings use separate protocols, with availability depending on the receiver, firmware and music service.  
 Tip: Denon/Marantz devices can list their capabillities on demand, implement such to write software for different Denon/Marantz devices when needed.  
-``curl.exe "http://192.168.50.86:8080/goform/Deviceinfo.xml``  or 
+``curl.exe "http://192.168.50.86:8080/goform/Deviceinfo.xml``  or see Heos.Discovery.pas.
   
 ##Remote samples
   
@@ -37,8 +37,8 @@ The sample use standard Delphi controls and no 3th party stuff.
 ## Dependencies for Delphi development
 
 - Delphi XE7 up to and including Delphi 13.1.
-- Windows 10 22H2 or higher; Win32 and Win64 targets.
-- The reusable APIs and standard VCL sample require no MfPack installation.
+- Windows 10 22H2 or higher.
+- The reusable APIs and standard VCL sample require no MfPack dependencies.
 - [**MfPack**](https://github.com/FactoryXCode/MfPack) is required for the complete HEOS Remote application sample.
 
 ## What's included
