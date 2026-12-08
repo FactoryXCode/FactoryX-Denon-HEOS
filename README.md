@@ -12,7 +12,9 @@ The AVR API adds receiver power, Main Zone and Zone 2 activation, input selectio
 It also provides surround mode and Dynamic EQ commands.  
 HEOS playback and AVR settings use separate protocols, with availability depending on the receiver, firmware and music service.  
 Tip: Denon/Marantz devices can list their capabillities on demand, implement such to write software for different Denon/Marantz devices when needed.  
-``curl.exe "http://192.168.50.86:8080/goform/Deviceinfo.xml``  or see Heos.Discovery.pas.
+
+Open PowerShell and type:
+``curl.exe "http://DenonDeviceLANadress(like: 192.168.0.25):8080/goform/Deviceinfo.xml``  or see Heos.Discovery.pas.
   
 ##Remote samples
   
