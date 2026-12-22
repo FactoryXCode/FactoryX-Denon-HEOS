@@ -41,7 +41,7 @@ The sample use standard Delphi controls and no 3th party stuff.
 - Delphi XE7 up to and including Delphi 13.1.
 - Windows 10 22H2 or higher.
 - The reusable APIs and standard VCL sample require no MfPack dependencies.
-- [**MfPack**](https://github.com/FactoryXCode/MfPack) is required for the complete HEOS Remote application sample.
+- [**MfPack**](https://github.com/FactoryXCode/MfPack) is required for the HEOSRemoteEx application sample.
 
 ## What's included
 
