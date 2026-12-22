@@ -16,7 +16,7 @@ Tip: Denon/Marantz devices can list their capabillities on demand, implement suc
 Open PowerShell and type:
 ``curl.exe "http://DenonDeviceLANadress(like: 192.168.0.25):8080/goform/Deviceinfo.xml``  or see Heos.Discovery.pas.
   
-##Remote samples
+## Remote samples
   
 **HEOSRemote**  
   
