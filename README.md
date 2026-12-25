@@ -14,7 +14,7 @@ HEOS playback and AVR settings use separate protocols, with availability dependi
 Tip: Denon/Marantz devices can list their capabillities on demand, implement such to write software for different Denon/Marantz devices when needed.  
 
 Open PowerShell and type:
-``curl.exe "http://DenonDeviceLANadress(like: 192.168.0.25):8080/goform/Deviceinfo.xml``  or see Heos.Discovery.pas.
+``curl.exe "http://DenonDeviceLANadress(like: 192.168.0.25):8080/goform/Deviceinfo.xml`` or look in to Heos.Discovery.pas.
   
 ## Remote samples
   
