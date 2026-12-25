@@ -47,7 +47,7 @@ The sample use standard Delphi controls and no 3th party stuff.
 
 - **HEOS CLI API** asynchronous commands, replies and events in `Source`.
 - **AVR API** receiver and zone controls in `AVR/Source`.
-- **Standard VCL remote** HeosRemote](Examples/HeosRemote/README.md).
+- **Standard VCL remote** [HeosRemote](Examples/HeosRemote/README.md).
 - **Complete HEOS Remote application using the APIs** [HEOSRemoteEx](Examples/HEOSRemoteEx/README.md).
 
 ## Documentation
