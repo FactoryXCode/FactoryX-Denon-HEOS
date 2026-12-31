@@ -11,10 +11,9 @@ The APIs use native Windows sockets; no Indy or third-party JSON libraries are n
 The AVR API adds receiver power, Main Zone and Zone 2 activation, input selection, volume, mute, balance and tone controls.  
 It also provides surround mode and Dynamic EQ commands.  
 HEOS playback and AVR settings use separate protocols, with availability depending on the receiver, firmware and music service.  
-Tip: Denon/Marantz devices can list their capabillities on demand, implement such to write software for different Denon/Marantz devices when needed.  
-
+Tip: Denon/Marantz devices can list their capabillities on demand, implement such to write software for different Denon/Marantz devices when needed.
 Open PowerShell and type:
-``curl.exe "http://DenonDeviceLANadress(like: 192.168.0.25):8080/goform/Deviceinfo.xml`` or look in to Heos.Discovery.pas.
+``curl.exe "http://DenonDeviceLANadress(like: 192.168.0.25):8080/goform/Deviceinfo.xml`` or look in to Heos.Discovery.pas, on how to do that by code.
   
 ## Remote samples
   
@@ -56,5 +55,10 @@ The sample use standard Delphi controls and no 3th party stuff.
 - [HEOS command catalog](COMMANDS.md).
 - [AVR API documentation](AVR/README.md).
   
+  
+[DOWNLOAD this version of HEOS CLI for Delphi]()  
+
+
+    
 Copyright: © FactoryX. All rights reserved.  
   
