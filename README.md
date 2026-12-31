@@ -56,7 +56,7 @@ The sample use standard Delphi controls and no 3th party stuff.
 - [AVR API documentation](AVR/README.md).
   
   
-[DOWNLOAD this version of HEOS CLI for Delphi]()  
+### [DOWNLOAD this version of HEOS CLI for Delphi](https://github.com/FactoryXCode/FactoryX-Denon-HEOS/archive/refs/heads/main.zip)  
 
 
     
